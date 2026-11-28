@@ -113,6 +113,7 @@ function appliquerAffichage() {
 }
 appliquerAffichage();
 function afficherOptions() {
+  afficherEgaliseur();
   $("#choix-taille").innerHTML = ["Petit", "Normal", "Grand", "Très grand"].map((n, i) =>
     `<button data-affichage="texte:${i}" class="${i === affichage.texte ? "actif" : ""}">${n}</button>`).join("");
   $("#choix-tuiles").innerHTML = ["Serré", "Normal", "Large", "Très large"].map((n, i) =>
@@ -533,6 +534,89 @@ function avertirLimite(quoi) {
   document.body.append(d);
   setTimeout(() => d.remove(), 6000);
 }
+// ───────────────────────── Égaliseur (Web Audio, 5 bandes) ─────────────────────────
+// Le navigateur ne peut passer le son par l'égaliseur que si la source envoie les en-têtes CORS.
+// Quand l'égaliseur s'active, on demande une lecture « CORS » : une source qui ne le permet pas échoue
+// proprement (on désactive alors l'égaliseur) au lieu de rester muette.
+const BANDES_EQ = [60, 230, 910, 3600, 14000];
+const PRESETS_EQ = { plat: [0, 0, 0, 0, 0], voix: [-3, -1, 2, 4, 1], basses: [6, 4, 1, 0, 0], aigus: [0, 0, 1, 4, 6], pop: [4, 2, -1, 2, 4] };
+const NOMS_EQ = { plat: "Plat", voix: "Voix", basses: "Basses", aigus: "Aigus", pop: "Pop", perso: "Perso" };
+let egaliseur = lire("egaliseur", { actif: false, preset: "plat", gains: PRESETS_EQ.plat });
+let eqFiltres = null, eqEnAttente = false;
+function notifier(texte) {
+  const d = document.createElement("div");
+  d.setAttribute("role", "status");
+  d.style.cssText = "position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:99;max-width:min(92vw,420px);padding:12px 16px;border-radius:14px;background:#1d1b22;color:#fff;font:14px/1.4 Inter,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35)";
+  d.textContent = texte;
+  document.body.append(d);
+  setTimeout(() => d.remove(), 6000);
+}
+function eqConstruire() {
+  if (eqFiltres) return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  const ctx = new Ctx();
+  let noeud = ctx.createMediaElementSource(audio);
+  eqFiltres = BANDES_EQ.map((f) => { const b = ctx.createBiquadFilter(); b.type = "peaking"; b.frequency.value = f; b.Q.value = 1; return b; });
+  eqFiltres.forEach((b) => { noeud.connect(b); noeud = b; });
+  noeud.connect(ctx.destination);
+  ctx.resume();
+}
+function eqAppliquer() {
+  if (!eqFiltres) return;
+  eqFiltres.forEach((b, i) => { b.gain.value = egaliseur.actif ? egaliseur.gains[i] : 0; });
+}
+function egaliseurActiver(on) {
+  egaliseur.actif = on; ecrire("egaliseur", egaliseur);
+  if (!on) {
+    eqEnAttente = false;
+    if (!eqFiltres) audio.removeAttribute("crossorigin");
+    eqAppliquer(); afficherEgaliseur(); return;
+  }
+  if (eqFiltres) { eqAppliquer(); afficherEgaliseur(); return; }
+  // Première activation : la prochaine lecture se fait en mode CORS, puis le graphe audio est construit
+  eqEnAttente = true;
+  audio.crossOrigin = "anonymous";
+  if (courant && !audio.paused) { const u = audio.currentSrc; const pos = audio.currentTime; charger(u).then(() => { audio.currentTime = pos; }).catch(() => {}); }
+  afficherEgaliseur();
+}
+audio.addEventListener("playing", () => {
+  if (!eqEnAttente || !audio.crossOrigin) return;
+  eqEnAttente = false;
+  eqConstruire(); eqAppliquer();
+});
+audio.addEventListener("error", () => {
+  if (!audio.crossOrigin) return;
+  if (eqEnAttente) {
+    eqEnAttente = false; egaliseur.actif = false; ecrire("egaliseur", egaliseur);
+    audio.removeAttribute("crossorigin"); afficherEgaliseur();
+    notifier("Égaliseur indisponible pour cette source : elle n'autorise pas le traitement du son.");
+  } else if (eqFiltres) {
+    notifier("Cette source ne se lit pas avec l'égaliseur actif. Désactive-le dans Options, puis recharge la page.");
+  }
+});
+function afficherEgaliseur() {
+  $("#eq-actif").checked = egaliseur.actif;
+  $("#eq-presets").innerHTML = Object.keys(PRESETS_EQ).map((k) =>
+    `<button data-preset="${k}" class="${egaliseur.preset === k ? "actif" : ""}">${NOMS_EQ[k]}</button>`).join("");
+  $("#eq-curseurs").innerHTML = BANDES_EQ.map((f, i) => `<label class="eq-bande">
+    <input type="range" min="-12" max="12" step="1" value="${egaliseur.gains[i]}" data-bande="${i}" aria-label="Bande ${f} Hz">
+    <span>${f >= 1000 ? f / 1000 + " kHz" : f + " Hz"}</span></label>`).join("");
+  $("#eq-curseurs").classList.toggle("inactif", !egaliseur.actif);
+}
+$("#eq-actif").addEventListener("change", (e) => egaliseurActiver(e.target.checked));
+$("#eq-curseurs").addEventListener("input", (e) => {
+  const i = Number(e.target.dataset.bande); if (Number.isNaN(i)) return;
+  egaliseur.gains[i] = Number(e.target.value); egaliseur.preset = "perso";
+  ecrire("egaliseur", egaliseur); eqAppliquer(); afficherEgaliseur();
+});
+$("#eq-presets").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-preset]"); if (!b) return;
+  egaliseur.preset = b.dataset.preset; egaliseur.gains = [...PRESETS_EQ[b.dataset.preset]];
+  ecrire("egaliseur", egaliseur); eqAppliquer(); afficherEgaliseur();
+});
+if (egaliseur.actif) egaliseurActiver(true);
+
 audio.addEventListener("timeupdate", () => {
   if (courant?.type !== "podcast" || !audio.duration) return;
   $("#l-barre").value = audio.currentTime / audio.duration * 1000;

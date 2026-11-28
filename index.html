@@ -11,9 +11,9 @@
   <link rel="icon" href="icons/icone-192.png?v=3">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
   <link rel="preload" href="polices/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=44">
+  <link rel="stylesheet" href="style.css?v=45">
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
-  <script src="app.js?v=47" defer></script>
+  <script src="app.js?v=48" defer></script>
   <script type="module" src="compte.js?v=43"></script>
 </head>
 <body>
@@ -127,6 +127,11 @@
         <p class="doux">Taille du texte</p><div class="choix" id="choix-taille"></div>
         <p class="doux">Taille des pochettes</p><div class="choix" id="choix-tuiles"></div>
         <p class="doux">Mode voiture : gros boutons et texte agrandi, pour un usage simplifié.</p><div class="choix" id="choix-voiture"></div></section>
+      <section class="carte"><h3>Égaliseur</h3>
+        <label class="interrupteur"><span><b>Activer l'égaliseur</b><small class="doux">Ajuste les graves et les aigus. Certaines radios ne le permettent pas et restent lisibles sans lui.</small></span>
+          <input type="checkbox" id="eq-actif"><i></i></label>
+        <div class="choix" id="eq-presets"></div>
+        <div class="eq-curseurs" id="eq-curseurs"></div></section>
       <section class="carte">
         <h3>À propos</h3>
         <p class="doux">Écho, version ordinateur. Les touches multimédia du clavier (lecture, pause) fonctionnent.
