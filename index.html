@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.gstatic.com https://api.deezer.com https://itunes.apple.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' blob: https: http:; connect-src 'self' https: http: wss:; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://apis.google.com https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Écho — radios & podcasts</title>
   <meta name="description" content="Tes radios et tes podcasts préférés, en un clic.">
   <meta name="theme-color" content="#0F0B10">
@@ -10,9 +11,9 @@
   <link rel="icon" href="icons/icone-192.png?v=3">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
   <link rel="preload" href="polices/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=43">
+  <link rel="stylesheet" href="style.css?v=44">
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
-  <script src="app.js?v=43" defer></script>
+  <script src="app.js?v=47" defer></script>
   <script type="module" src="compte.js?v=43"></script>
 </head>
 <body>
@@ -77,6 +78,8 @@
         <button class="petit" id="l-moins15" hidden>−15</button>
         <button class="lire" id="l-lire" aria-label="Lecture / pause"></button>
         <button class="petit" id="l-plus30" hidden>+30</button>
+        <button class="petit" id="l-vitesse" hidden title="Vitesse de lecture" aria-label="Vitesse de lecture">1×</button>
+        <button class="petit" id="l-sommeil" title="Minuterie d'arrêt" aria-label="Minuterie d'arrêt">Veille</button>
         <label class="volume" title="Volume"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4V9Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Z"/></svg><input type="range" id="l-volume" min="0" max="100" value="90"></label>
       </div>
     </footer>
@@ -120,6 +123,10 @@
       <section class="carte"><h3>Podcasts</h3>
         <label class="interrupteur"><span><b>Lecture continue</b><small class="doux">À la fin d'un épisode, le suivant de la liste démarre tout seul.</small></span>
           <input type="checkbox" id="opt-continue"><i></i></label></section>
+      <section class="carte"><h3>Affichage</h3>
+        <p class="doux">Taille du texte</p><div class="choix" id="choix-taille"></div>
+        <p class="doux">Taille des pochettes</p><div class="choix" id="choix-tuiles"></div>
+        <p class="doux">Mode voiture : gros boutons et texte agrandi, pour un usage simplifié.</p><div class="choix" id="choix-voiture"></div></section>
       <section class="carte">
         <h3>À propos</h3>
         <p class="doux">Écho, version ordinateur. Les touches multimédia du clavier (lecture, pause) fonctionnent.

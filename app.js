@@ -98,13 +98,38 @@ function appliquerTheme() {
   ecrire("theme", theme);
   majLecteur();
 }
+// ───────────────────────── Affichage (taille, pochettes, mode voiture) ─────────────────────────
+let affichage = lire("affichage", { texte: 1, tuiles: 1, voiture: false });
+const TAILLES_TEXTE = [0.9, 1, 1.15, 1.3];
+const TAILLES_TUILE = [150, 170, 210, 260];
+function appliquerAffichage() {
+  affichage.texte = Math.min(3, Math.max(0, affichage.texte | 0));
+  affichage.tuiles = Math.min(3, Math.max(0, affichage.tuiles | 0));
+  const r = document.documentElement.style;
+  r.setProperty("--echelle", TAILLES_TEXTE[affichage.texte]);
+  r.setProperty("--tuile-min", TAILLES_TUILE[affichage.tuiles] + "px");
+  document.body.classList.toggle("voiture", affichage.voiture === true);
+  ecrire("affichage", affichage);
+}
+appliquerAffichage();
 function afficherOptions() {
+  $("#choix-taille").innerHTML = ["Petit", "Normal", "Grand", "Très grand"].map((n, i) =>
+    `<button data-affichage="texte:${i}" class="${i === affichage.texte ? "actif" : ""}">${n}</button>`).join("");
+  $("#choix-tuiles").innerHTML = ["Serré", "Normal", "Large", "Très large"].map((n, i) =>
+    `<button data-affichage="tuiles:${i}" class="${i === affichage.tuiles ? "actif" : ""}">${n}</button>`).join("");
+  $("#choix-voiture").innerHTML = `<button data-affichage="voiture:${affichage.voiture ? 0 : 1}" class="${affichage.voiture ? "actif" : ""}">${affichage.voiture ? "Désactiver le mode voiture" : "Activer le mode voiture"}</button>`;
   $("#choix-modes").innerHTML = MODES.map((m) => `<button data-mode="${m.id}" class="${m.id === theme.mode ? "actif" : ""}">
     <span class="carre" style="background:${m.fond};box-shadow:inset 0 -18px 0 ${m.carte}"></span>${m.nom}</button>`).join("");
   $("#choix-couleurs").innerHTML = COULEURS.map((c) => `<button data-couleur="${c.id}" class="${c.id === theme.couleur ? "actif" : ""}">
     <span class="rond" style="background:linear-gradient(135deg,${c.a1},${c.a2})"></span>${c.nom}</button>`).join("");
 }
 $("#panneau-options").addEventListener("click", (e) => {
+  const a = e.target.closest("button[data-affichage]");
+  if (a) {
+    const [cle, val] = a.dataset.affichage.split(":");
+    affichage[cle] = cle === "voiture" ? val === "1" : Number(val);
+    appliquerAffichage(); afficherOptions(); return;
+  }
   const b = e.target.closest("button[data-mode],button[data-couleur]"); if (!b) return;
   if (b.dataset.mode) theme.mode = b.dataset.mode; else theme.couleur = b.dataset.couleur;
   appliquerTheme(); afficherOptions();
@@ -156,9 +181,13 @@ function imgLogo(classe, nom, liste, idRadio = "") {
   if (ok) liste = [ok, ...liste.filter((u) => u !== ok)];
   if (!liste.length) return `<div class="${classe === "logo" ? "initiale" : "ini"}">${ini}</div>`;
   return `<img class="${classe}${ok ? " pret" : ""}" src="${echap(liste[0])}" alt="" decoding="async" referrerpolicy="no-referrer"
-    data-c="${echap(JSON.stringify(liste))}" data-i="0" data-ini="${ini}" data-radio-logo="${echap(idRadio)}"
-    onload="verifLogo(this)" onerror="suivantLogo(this)">`;
+    data-c="${echap(JSON.stringify(liste))}" data-i="0" data-ini="${ini}" data-radio-logo="${echap(idRadio)}">`;
 }
+// Couleur sûre pour un style inline : seulement #RRGGBB, sinon une couleur de repli
+const couleurSure = (c, repli = "#6A1B4D") => (/^#[0-9a-fA-F]{6}$/.test(c || "") ? c : repli);
+// Logos : gestion par délégation (aucun gestionnaire inline, compatible avec une CSP stricte)
+document.addEventListener("load", (e) => { if (e.target instanceof HTMLImageElement && e.target.dataset.c) verifLogo(e.target); }, true);
+document.addEventListener("error", (e) => { if (e.target instanceof HTMLImageElement && e.target.dataset.c) suivantLogo(e.target); }, true);
 window.suivantLogo = (img) => {
   const l = JSON.parse(img.dataset.c), i = +img.dataset.i + 1;
   const id = img.dataset.radioLogo;
@@ -190,8 +219,9 @@ function afficherRadios() {
   document.querySelectorAll("#grille-radios img[data-radio-logo].pret").forEach((im) => (gardes[im.dataset.radioLogo] = im));
   $("#grille-radios").innerHTML = toutes().map((s) => {
     const t = titres[s.id];
-    const fond = `linear-gradient(160deg, ${s.couleur}, ${melange(s.couleur, "#000000", .25)})`;
-    return `<div class="tuile ${s.sombre ? "sombre" : ""} ${courant?.type === "radio" && courant.id === s.id ? "en-cours" : ""}" draggable="true" data-radio="${s.id}" style="background:${fond}">
+    const c = couleurSure(s.couleur);
+    const fond = `linear-gradient(160deg, ${c}, ${melange(c, "#000000", .25)})`;
+    return `<div class="tuile ${s.sombre ? "sombre" : ""} ${courant?.type === "radio" && courant.id === s.id ? "en-cours" : ""}" draggable="true" data-radio="${echap(s.id)}" style="background:${fond}">
       ${imgLogo("logo", s.nom, candidatsLogo(s.nom, s.logo, s.flux), s.id)}
       <div class="etat"><div class="eq"><i></i><i></i><i></i></div></div>
       ${s.perso ? `<button class="retirer" data-retirer="${s.id}" title="Retirer">✕</button>` : ""}
@@ -216,11 +246,18 @@ $("#grille-radios").addEventListener("click", (e) => {
 // ───── Titre en cours ─────
 // On interroge les sites des radios ; quand un site refuse les navigateurs, on passe par un relais public.
 // Plusieurs relais publics : on retient, pour chaque site, le chemin qui a marché la dernière fois.
+// Relais à toi (voir relais/relais.js) : mets son adresse une fois déployé. Vide = non utilisé.
+const RELAIS_ECHO = "";
+// Relais publics tiers : ils voient les adresses consultées. Passe à false dès que RELAIS_ECHO est renseigné.
+const RELAIS_PUBLICS = true;
 const RELAIS = [
   (u) => u,
-  (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
-  (u) => "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u),
-  (u) => "https://corsproxy.io/?url=" + encodeURIComponent(u),
+  ...(RELAIS_ECHO ? [(u) => RELAIS_ECHO + "?url=" + encodeURIComponent(u)] : []),
+  ...(RELAIS_PUBLICS ? [
+    (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+    (u) => "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u),
+    (u) => "https://corsproxy.io/?url=" + encodeURIComponent(u),
+  ] : []),
 ];
 const routeHote = {};
 const memoire = {}; // réponses récentes partagées entre vignettes (ex. le fichier Nova commun)
@@ -426,6 +463,7 @@ $("#l-barre").addEventListener("input", (e) => { if (audio.duration) audio.curre
 $("#opt-continue").checked = lire("lectureContinue", true);
 $("#opt-continue").addEventListener("change", (e) => ecrire("lectureContinue", e.target.checked));
 audio.addEventListener("ended", () => {
+  if (sommeil.episode) return arreterSommeil(); // minuterie « fin de l'épisode » : on ne lance pas la suite
   if (courant?.type !== "podcast" || !lire("lectureContinue", true)) return;
   const p = courant.podcast; if (!p.episodes?.length) return;
   const l = [...p.episodes].sort((a, b) => recentsDabord ? b.date - a.date : a.date - b.date);
@@ -433,7 +471,68 @@ audio.addEventListener("ended", () => {
   const suivant = l.slice(i + 1).find((x) => { const q = positions[x.audio]; return !(q && q.tot && q.pos / q.tot > .95); });
   if (i >= 0 && suivant) { jouerEpisode(p, suivant); if (podcastOuvert === p) setTimeout(afficherEpisodes, 300); }
 });
-["play", "pause", "waiting", "playing", "ended"].forEach((ev) => audio.addEventListener(ev, () => { majLecteur(); if (ev === "pause") sauverPosition(); }));
+["play", "pause", "waiting", "playing", "ended"].forEach((ev) => audio.addEventListener(ev, () => { majLecteur(); appliquerVitesse(); if (ev === "pause") sauverPosition(); }));
+audio.addEventListener("loadedmetadata", appliquerVitesse);
+
+// ───── Vitesse, minuterie d'arrêt avec fondu, limite gratuite ─────
+const VITESSES = [1, 1.25, 1.5, 2, 0.8];
+let vitesse = lire("vitesse", 1);
+if (!VITESSES.includes(vitesse)) vitesse = 1;
+const MINUTERIES = [15, 30, 60]; // minutes ; 3 = fin de l'épisode ; -1 = désactivée
+const sommeil = { fin: 0, episode: false };
+let rangSommeil = -1;
+const FONDU_MS = 8000;
+
+function appliquerVitesse() {
+  const podcast = courant?.type === "podcast";
+  audio.playbackRate = podcast ? vitesse : 1; // la vitesse ne concerne que les podcasts
+  $("#l-vitesse").hidden = !podcast;
+  $("#l-vitesse").textContent = String(vitesse).replace(".", ",") + "×";
+}
+function majSommeil() {
+  const b = $("#l-sommeil");
+  b.textContent = rangSommeil < 0 ? "Veille" : rangSommeil === 3 ? "Fin ép." : `${MINUTERIES[rangSommeil]} min`;
+  b.classList.toggle("actif", rangSommeil >= 0);
+}
+function arreterSommeil() {
+  sommeil.fin = 0; sommeil.episode = false; rangSommeil = -1;
+  audio.volume = lire("volume", 0.9); // rend le volume après le fondu
+  majSommeil();
+}
+function cycleSommeil() {
+  rangSommeil = rangSommeil >= 3 ? -1 : rangSommeil + 1;
+  sommeil.episode = rangSommeil === 3;
+  sommeil.fin = rangSommeil >= 0 && rangSommeil < 3 ? Date.now() + MINUTERIES[rangSommeil] * 60000 : 0;
+  if (rangSommeil < 0) audio.volume = lire("volume", 0.9);
+  majSommeil();
+}
+// Toutes les secondes : fondu sur les dernières 8 secondes, puis pause
+setInterval(() => {
+  if (!sommeil.fin) return;
+  const reste = sommeil.fin - Date.now();
+  const base = lire("volume", 0.9);
+  if (reste <= 0) { audio.pause(); arreterSommeil(); return; }
+  audio.volume = reste < FONDU_MS ? base * (reste / FONDU_MS) : base;
+}, 1000);
+
+$("#l-vitesse").addEventListener("click", () => {
+  vitesse = VITESSES[(VITESSES.indexOf(vitesse) + 1) % VITESSES.length];
+  ecrire("vitesse", vitesse); appliquerVitesse();
+});
+$("#l-sommeil").addEventListener("click", cycleSommeil);
+majSommeil(); appliquerVitesse();
+
+// Limite gratuite : 10 radios et 10 podcasts. window.echoPremium vient du compte (compte.js), jamais du navigateur seul.
+const LIMITE = 10;
+const peutAjouter = (n) => window.echoPremium === true || n < LIMITE;
+function avertirLimite(quoi) {
+  const d = document.createElement("div");
+  d.setAttribute("role", "status");
+  d.style.cssText = "position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:99;max-width:min(92vw,420px);padding:12px 16px;border-radius:14px;background:#1d1b22;color:#fff;font:14px/1.4 Inter,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35)";
+  d.textContent = `Limite gratuite atteinte : ${LIMITE} ${quoi} suivis. Écho+ lève cette limite, à activer en te connectant avec ton compte.`;
+  document.body.append(d);
+  setTimeout(() => d.remove(), 6000);
+}
 audio.addEventListener("timeupdate", () => {
   if (courant?.type !== "podcast" || !audio.duration) return;
   $("#l-barre").value = audio.currentTime / audio.duration * 1000;
@@ -520,7 +619,7 @@ async function couleurImage1(url) {
 function afficherPodcasts() {
   $("#podcasts-vide").hidden = suivis.length > 0;
   $("#grille-podcasts").innerHTML = suivis.map((p) => `<div class="tuile" draggable="true" data-podcast="${echap(p.feed)}"
-      style="background:linear-gradient(160deg, ${p.couleur || "#6A1B4D"}, ${melange(p.couleur || "#6A1B4D", "#000000", .3)})">
+      style="background:linear-gradient(160deg, ${couleurSure(p.couleur)}, ${melange(couleurSure(p.couleur), "#000000", .3)})">
       <img class="logo" src="${echap(p.image || "icons/icone-192.png")}" alt="" loading="lazy">
       <button class="retirer" data-retirer-pod="${echap(p.feed)}" title="Retirer">✕</button>
       <div class="nom">${echap(p.titre)}</div><div class="t2">${echap(p.auteur || "")}</div></div>`).join("");
@@ -532,6 +631,7 @@ $("#grille-podcasts").addEventListener("click", (e) => {
 });
 async function suivre(p) {
   if (suivis.some((x) => x.feed === p.feed)) return;
+  if (!peutAjouter(suivis.length)) return avertirLimite("podcasts");
   p.couleur = await couleurImage(p.image);
   suivis.push(p); ecrire("podcasts", suivis); afficherPodcasts();
 }
@@ -769,6 +869,7 @@ $("#resultats").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.ecouter) { const r = derniersResultats.radios.find((x) => x.stationuuid === b.dataset.ecouter); jouerRadio(radioDepuisRB(r)); }
   if (b.dataset.ajouterRadio) {
+    if (!peutAjouter(perso.length)) return avertirLimite("radios");
     const r = derniersResultats.radios.find((x) => x.stationuuid === b.dataset.ajouterRadio);
     perso.push(radioDepuisRB(r)); ecrire("radiosPerso", perso); afficherRadios();
     b.textContent = "Ajoutée"; b.classList.add("gris"); b.disabled = true;

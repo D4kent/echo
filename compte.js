@@ -15,7 +15,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const E = window.echo; // fonctions exposées par app.js
 
-let ecoute = null, envoi = null, application = false, distantBrut = {};
+let ecoute = null, ecouteDroits = null, envoi = null, application = false, distantBrut = {};
 const document_ = (uid) => doc(db, "utilisateurs", uid, "donnees", "principal");
 
 // ───── Conversion vers / depuis le format partagé ─────
@@ -90,6 +90,11 @@ async function demarrer(uid) {
     const d = s.data();
     if ((d.maj || 0) > (E.donnees().maj || 0)) importer(d);
   });
+  // Statut Écho+ : document en lecture seule, écrit uniquement par le serveur (jamais par le navigateur)
+  ecouteDroits?.();
+  ecouteDroits = onSnapshot(doc(db, "utilisateurs", uid, "droits", "premium"), (s) => {
+    window.echoPremium = s.exists() && s.data().actif === true;
+  }, (e) => { console.warn(e); window.echoPremium = false; });
 }
 function changementLocal() {
   if (application || !auth.currentUser) return;
@@ -99,7 +104,7 @@ function changementLocal() {
 
 onAuthStateChanged(auth, (u) => {
   E.compte(u ? { nom: u.displayName, email: u.email, photo: u.photoURL } : null);
-  if (u) demarrer(u.uid); else { ecoute?.(); ecoute = null; }
+  if (u) demarrer(u.uid); else { ecoute?.(); ecoute = null; ecouteDroits?.(); ecouteDroits = null; window.echoPremium = false; }
 });
 
 window.connecterGoogle = async () => {
