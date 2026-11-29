@@ -753,7 +753,7 @@ async function lireFlux(feed) {
     const enc = it.querySelector("enclosure");
     const img = [...it.getElementsByTagName("itunes:image")][0]?.getAttribute("href");
     const duree = [...it.getElementsByTagName("itunes:duration")][0]?.textContent || "";
-    return { titre: txt(it, "title"), date: Date.parse(txt(it, "pubDate")) || 0, audio: enc?.getAttribute("url"),
+    return { titre: txt(it, "title"), lien: txt(it, "link") || null, date: Date.parse(txt(it, "pubDate")) || 0, audio: enc?.getAttribute("url"),
       image: img || null, duree, resume: txt(it, "description").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() };
   }).filter((e) => e.audio);
   return { desc, episodes };
@@ -795,13 +795,25 @@ function afficherEpisodes() {
       <div class="txt"><b>${echap(e.titre)}</b><small>${[date, e.duree].filter(Boolean).map(echap).join(" · ")}${fini ? " · ✓ Lu" : ""}</small>
         <div class="resume">${echap(e.resume)}</div>
         ${pos && pos.tot && !fini ? `<div class="avance"><i style="width:${Math.round(pos.pos / pos.tot * 100)}%"></i></div>` : ""}</div>
+      <button class="partager" data-partager="${echap(e.audio)}" aria-label="Partager l'épisode" title="Partager"><svg viewBox="0 0 24 24"><path d="M18 8a3 3 0 1 0-2.8-4H15a3 3 0 0 0 .2 1l-6.3 3.2a3 3 0 1 0 0 3.6l6.3 3.2a3 3 0 1 0 .8-1.4l-6.3-3.2a3 3 0 0 0 0-.8l6.3-3.2A3 3 0 0 0 18 8Z"/></svg></button>
       <button class="jouer ${actif ? "actif" : ""} ${actif && !audio.paused ? "pause" : ""}" data-jouer="${echap(e.audio)}" aria-label="Lecture"></button>
     </div>`;
   }).join("");
 }
 $("#p-tri").addEventListener("click", () => { recentsDabord = !recentsDabord; afficherEpisodes(); });
 $("#p-desc").addEventListener("click", (e) => e.currentTarget.classList.toggle("ouvert"));
-$("#episodes").addEventListener("click", (e) => {
+$("#episodes").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-partager]");
+  if (b) {
+    e.stopPropagation();
+    const ep = podcastOuvert.episodes.find((x) => x.audio === b.dataset.partager);
+    const url = ep.lien || ep.audio, donnees = { title: ep.titre, text: `${ep.titre} — ${podcastOuvert.titre}`, url };
+    try {
+      if (navigator.share) await navigator.share(donnees);
+      else { await navigator.clipboard.writeText(url); notifier("Lien copié"); }
+    } catch (err) { if (err.name !== "AbortError") notifier("Partage impossible sur cet appareil"); }
+    return;
+  }
   const j = e.target.closest("[data-jouer]");
   if (j) {
     const ep = podcastOuvert.episodes.find((x) => x.audio === j.dataset.jouer);
