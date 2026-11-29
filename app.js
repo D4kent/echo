@@ -459,7 +459,29 @@ function basculerLecture() {
 $("#l-lire").addEventListener("click", basculerLecture);
 $("#l-moins15").addEventListener("click", () => (audio.currentTime = Math.max(0, audio.currentTime - 15)));
 $("#l-plus30").addEventListener("click", () => (audio.currentTime += 30));
-$("#l-barre").addEventListener("input", (e) => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; });
+// Radio en direct (HLS) : fenêtre rembobinable, sans contrôle pour les flux Icecast
+function fenetreDvr() {
+  if (courant?.type !== "radio" || !audio.seekable.length) return null;
+  if (!hls && !/\.m3u8/i.test(audio.currentSrc || "")) return null;
+  const debut = audio.seekable.start(0), fin = audio.seekable.end(0);
+  return fin - debut > 10 ? { debut, fin } : null;
+}
+function majDvr() {
+  const f = fenetreDvr();
+  $("#l-direct").hidden = !f;
+  if (!f || courant?.type !== "radio") return;
+  const duree = f.fin - f.debut, pos = Math.max(0, audio.currentTime - f.debut), retard = f.fin - audio.currentTime;
+  $("#l-progression").hidden = false;
+  $("#l-barre").value = Math.min(1000, pos / duree * 1000);
+  $("#l-temps").textContent = temps(pos);
+  $("#l-reste").textContent = retard < 3 ? t("live") : "−" + temps(retard);
+}
+$("#l-barre").addEventListener("input", (e) => {
+  const f = fenetreDvr();
+  if (f) { audio.currentTime = f.debut + e.target.value / 1000 * (f.fin - f.debut); return; }
+  if (audio.duration && isFinite(audio.duration)) audio.currentTime = e.target.value / 1000 * audio.duration;
+});
+$("#l-direct").addEventListener("click", () => { const f = fenetreDvr(); if (f) audio.currentTime = f.fin - 0.5; });
 // Lecture continue des podcasts : l'épisode suivant de la liste démarre à la fin du précédent
 $("#opt-continue").checked = lire("lectureContinue", true);
 $("#opt-continue").addEventListener("change", (e) => ecrire("lectureContinue", e.target.checked));
@@ -617,6 +639,7 @@ $("#eq-presets").addEventListener("click", (e) => {
 });
 if (egaliseur.actif) egaliseurActiver(true);
 
+["timeupdate", "progress", "playing"].forEach((ev) => audio.addEventListener(ev, majDvr));
 audio.addEventListener("timeupdate", () => {
   if (courant?.type !== "podcast" || !audio.duration) return;
   $("#l-barre").value = audio.currentTime / audio.duration * 1000;
