@@ -13,7 +13,8 @@
   <link rel="preload" href="polices/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css?v=46">
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
-  <script src="app.js?v=48" defer></script>
+  <script src="i18n.js?v=1" defer></script>
+  <script src="app.js?v=49" defer></script>
   <script type="module" src="compte.js?v=43"></script>
 </head>
 <body>
@@ -38,10 +39,10 @@
           </g></svg>
       </a>
       <div class="actions">
-        <button class="bouton-rond" id="bouton-options" title="Options" aria-label="Options">
+        <button class="bouton-rond" id="bouton-options" data-i18n-attr="title:options;aria-label:options">
           <svg viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.43-2.53.04-.97-.04-.97 2.11-1.65-2-3.46-2.49 1a7.3 7.3 0 0 0-1.68-.98L15 3h-4l-.37 2.44c-.6.24-1.17.57-1.68.98l-2.49-1-2 3.46 2.11 1.65-.04.97.04.97-2.11 1.65 2 3.46 2.49-1c.51.41 1.08.74 1.68.98L11 21h4l.37-2.44c.6-.24 1.17-.57 1.68-.98l2.49 1 2-3.46-2.11-1.65Z"/></svg>
         </button>
-        <button class="bouton-rond" id="bouton-recherche" title="Ajouter" aria-label="Rechercher">
+        <button class="bouton-rond" id="bouton-recherche" data-i18n-attr="title:add;aria-label:search">
           <svg viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 0 1 5.96 12.05l4.25 4.24-1.42 1.42-4.24-4.25A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>
         </button>
       </div>
@@ -50,18 +51,18 @@
 
     <nav class="onglets" id="onglets">
       <div class="goutte" id="goutte"></div>
-      <button data-page="0" class="actif">Radios</button>
-      <button data-page="1">Podcasts</button>
+      <button data-page="0" class="actif" data-i18n="nav_radios">Radios</button>
+      <button data-page="1" data-i18n="nav_podcasts">Podcasts</button>
     </nav>
 
     <main class="pages" id="pages">
       <section class="page" id="page-radios">
         <div class="grille" id="grille-radios"></div>
-        <p class="vide" id="radios-vide">Aucune radio pour l'instant. Touche la loupe pour en ajouter.</p>
+        <p class="vide" id="radios-vide" data-i18n="radios_vide">Aucune radio pour l'instant. Touche la loupe pour en ajouter.</p>
       </section>
       <section class="page" id="page-podcasts">
         <div class="grille" id="grille-podcasts"></div>
-        <p class="vide" id="podcasts-vide">Aucun podcast suivi pour l'instant. Touche la loupe pour en ajouter.</p>
+        <p class="vide" id="podcasts-vide" data-i18n="podcasts_vide">Aucun podcast suivi pour l'instant. Touche la loupe pour en ajouter.</p>
       </section>
     </main>
 
@@ -76,11 +77,11 @@
       </div>
       <div class="l-actions">
         <button class="petit" id="l-moins15" hidden>−15</button>
-        <button class="lire" id="l-lire" aria-label="Lecture / pause"></button>
+        <button class="lire" id="l-lire" data-i18n-attr="aria-label:play_pause"></button>
         <button class="petit" id="l-plus30" hidden>+30</button>
-        <button class="petit" id="l-vitesse" hidden title="Vitesse de lecture" aria-label="Vitesse de lecture">1×</button>
-        <button class="petit" id="l-sommeil" title="Minuterie d'arrêt" aria-label="Minuterie d'arrêt">Veille</button>
-        <label class="volume" title="Volume"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4V9Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Z"/></svg><input type="range" id="l-volume" min="0" max="100" value="90"></label>
+        <button class="petit" id="l-vitesse" hidden data-i18n-attr="title:speed;aria-label:speed">1×</button>
+        <button class="petit" id="l-sommeil" data-i18n-attr="title:sleep_title;aria-label:sleep_title" data-i18n="sleep">Veille</button>
+        <label class="volume" data-i18n-attr="title:volume"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4V9Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Z"/></svg><input type="range" id="l-volume" min="0" max="100" value="90"></label>
       </div>
     </footer>
   </div>
@@ -89,13 +90,13 @@
   <div class="voile" id="voile" hidden></div>
   <div class="panneau fenetre" id="panneau-recherche" hidden>
     <div class="panneau-entete">
-      <button class="retour" data-fermer aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+      <button class="retour" data-fermer data-i18n-attr="aria-label:back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
       <nav class="onglets mode" id="mode-recherche">
         <div class="goutte" id="goutte-recherche"></div>
         <button data-mode="radios" class="actif">Radios</button>
         <button data-mode="podcasts">Podcasts</button>
       </nav>
-      <input id="champ-recherche" placeholder="Nom d'une radio…" autocomplete="off">
+      <input id="champ-recherche" data-i18n-attr="placeholder:search_placeholder" placeholder="Nom d'une radio…" autocomplete="off">
     </div>
     <div class="puces" id="puces-recherche"></div>
     <div class="liste" id="resultats"></div>
@@ -103,7 +104,7 @@
 
   <div class="panneau fenetre" id="panneau-podcast" hidden>
     <div class="panneau-entete">
-      <button class="retour" data-fermer aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+      <button class="retour" data-fermer data-i18n-attr="aria-label:back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
       <img id="p-image" class="p-image" alt="">
       <div class="p-titres"><h2 id="p-titre"></h2><div id="p-auteur"></div></div>
       <button class="puce" id="p-tri">Plus récents</button>
@@ -113,27 +114,31 @@
   </div>
 
   <div class="panneau fenetre laterale" id="panneau-options" hidden>
-    <div class="panneau-entete"><button class="retour" data-fermer aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><h2>Options</h2></div>
+    <div class="panneau-entete"><button class="retour" data-fermer data-i18n-attr="aria-label:close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><h2 data-i18n="options">Options</h2></div>
     <div class="options">
-      <section class="carte"><h3>Compte Google</h3>
-        <p class="doux">Tes radios, tes podcasts et ton thème, synchronisés avec l'appli Écho de ton téléphone.</p>
+      <section class="carte"><h3 data-i18n="google_account">Compte Google</h3>
+        <p class="doux" data-i18n="google_desc">Tes radios, tes podcasts et ton thème, synchronisés avec l'appli Écho de ton téléphone.</p>
         <div id="zone-compte"></div></section>
-      <section class="carte"><h3>Fond</h3><div class="choix" id="choix-modes"></div></section>
-      <section class="carte"><h3>Couleurs</h3><div class="choix" id="choix-couleurs"></div></section>
-      <section class="carte"><h3>Podcasts</h3>
-        <label class="interrupteur"><span><b>Lecture continue</b><small class="doux">À la fin d'un épisode, le suivant de la liste démarre tout seul.</small></span>
+      <section class="carte"><h3 data-i18n="bg">Fond</h3><div class="choix" id="choix-modes"></div></section>
+      <section class="carte"><h3 data-i18n="colors">Couleurs</h3><div class="choix" id="choix-couleurs"></div></section>
+      <section class="carte"><h3 data-i18n="podcasts_section">Podcasts</h3>
+        <label class="interrupteur"><span><b data-i18n="continuous">Lecture continue</b><small class="doux" data-i18n="continuous_desc">À la fin d'un épisode, le suivant de la liste démarre tout seul.</small></span>
           <input type="checkbox" id="opt-continue"><i></i></label></section>
-      <section class="carte"><h3>Affichage</h3>
-        <p class="doux">Taille du texte</p><div class="choix" id="choix-taille"></div>
-        <p class="doux">Taille des pochettes</p><div class="choix" id="choix-tuiles"></div>
-        <p class="doux">Mode voiture : gros boutons et texte agrandi, pour un usage simplifié.</p><div class="choix" id="choix-voiture"></div></section>
-      <section class="carte"><h3>Égaliseur</h3>
-        <label class="interrupteur"><span><b>Activer l'égaliseur</b><small class="doux">Ajuste les graves et les aigus. Certaines radios ne le permettent pas et restent lisibles sans lui.</small></span>
+      <section class="carte"><h3 data-i18n="display">Affichage</h3>
+        <p class="doux" data-i18n="text_size">Taille du texte</p><div class="choix" id="choix-taille"></div>
+        <p class="doux" data-i18n="cover_size">Taille des pochettes</p><div class="choix" id="choix-tuiles"></div>
+        <p class="doux" data-i18n="car_desc">Mode voiture : gros boutons et texte agrandi, pour un usage simplifié.</p><div class="choix" id="choix-voiture"></div></section>
+      <section class="carte"><h3 data-i18n="eq">Égaliseur</h3>
+        <label class="interrupteur"><span><b data-i18n="eq_enable">Activer l'égaliseur</b><small class="doux" data-i18n="eq_desc">Ajuste les graves et les aigus. Certaines radios ne le permettent pas et restent lisibles sans lui.</small></span>
           <input type="checkbox" id="eq-actif"><i></i></label>
         <div class="choix" id="eq-presets"></div>
         <div class="eq-curseurs" id="eq-curseurs"></div></section>
+      <section class="carte"><h3 data-i18n="language">Langue</h3>
+        <select id="l-langue" aria-label="Langue">
+          <option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option><option value="it">Italiano</option>
+        </select></section>
       <section class="carte">
-        <h3>À propos</h3>
+        <h3 data-i18n="about">À propos</h3>
         <p class="doux">Écho, version ordinateur. Les touches multimédia du clavier (lecture, pause) fonctionnent.
           Certains sites de radios n'autorisent pas l'affichage du titre en cours depuis un navigateur : dans ce cas, seul le nom de la radio s'affiche.</p>
       </section>
