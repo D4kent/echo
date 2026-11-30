@@ -350,3 +350,6 @@ html.clair .halos i { opacity: .35; }
 .nom-pod { cursor: pointer; }
 .nom-pod:hover { text-decoration: underline; }
 .sim-titre { margin: 18px 0 8px; font-size: 16px; }
+
+/* Podcasts similaires : hauteur fixe pour ne pas partager l'espace avec les épisodes */
+.liste.sim { flex: none; max-height: 330px; padding-bottom: 0; }
