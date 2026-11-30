@@ -30,7 +30,12 @@
           <defs><linearGradient id="deg-echo" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="var(--a1)"/><stop offset="1" stop-color="var(--a2)"/></linearGradient>
             <linearGradient id="deg-e" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="2" y2="50"><stop offset="0" stop-color="#2FE0D0"/><stop offset="1" stop-color="#8B2FD8"/></linearGradient></defs>
           <g font-family="Inter, system-ui, sans-serif" font-weight="900" font-size="54" letter-spacing="-2.5" fill="url(#deg-echo)">
-            <text x="2" y="50" fill="url(#deg-e)">É</text>
+            <g fill="url(#deg-e)">
+              <rect x="3" y="11" width="27" height="8" rx="4"/>
+              <rect x="3" y="26" width="21" height="8" rx="4"/>
+              <rect x="3" y="42" width="27" height="8" rx="4"/>
+              <line x1="22" y1="8" x2="28" y2="2" stroke="url(#deg-e)" stroke-width="5" stroke-linecap="round"/>
+            </g>
             <text x="32" y="50">cho</text></g>
           <g fill="none" stroke="url(#deg-echo)" stroke-linecap="round" stroke-width="5">
             <path class="onde o1" d="M136 23a12 12 0 0 1 0 17"/>
