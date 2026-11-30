@@ -393,7 +393,9 @@ async function majTitre() {
   if (t) titres[s.id] = t; else delete titres[s.id];
   if (JSON.stringify(avant) !== JSON.stringify(t)) { majTexteTuile(s); majLecteur(); }
 }
-setInterval(majTitre, 5000);
+// Onglet caché : titre en cours toutes les 20 s seulement (écran de verrouillage), sinon toutes les 5 s
+let toursTitre = 0;
+setInterval(() => { if (!document.hidden || ++toursTitre % 4 === 0) majTitre(); }, 5000);
 
 // Titres de toutes les vignettes (pas seulement la radio en cours), mis à jour sans redessiner la grille
 function majTexteTuile(s) {
@@ -422,7 +424,7 @@ async function majTuiles() {
     await Promise.all([travail(), travail(), travail()]);
   } finally { tuilesEnCours = false; }
 }
-setInterval(majTuiles, 5000);
+setInterval(() => { if (!document.hidden) majTuiles(); }, 5000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) majTuiles(); });
 majTuiles();
 
@@ -645,7 +647,7 @@ audio.addEventListener("timeupdate", () => {
   $("#l-barre").value = audio.currentTime / audio.duration * 1000;
   $("#l-temps").textContent = temps(audio.currentTime); $("#l-reste").textContent = "−" + temps(audio.duration - audio.currentTime);
 });
-setInterval(sauverPosition, 5000);
+setInterval(() => { if (!audio.paused) sauverPosition(); }, 5000);
 
 function majLecteur() {
   const l = $("#lecteur");
