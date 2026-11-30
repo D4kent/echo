@@ -308,6 +308,8 @@ function fipWeb(nom) {
   const k = String(nom || "").normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase().replace(/[^a-z]/g, "").replace(/^radio/, "").replace(/webradio/, "");
   return FIP_WEB[k] ? k : null;
 }
+const PERMIS = ["fm", "france", "officiel", "officielle", "official", "radio", "live", "direct", "en", "le", "la", "hd", "hq", "mp3", "aac", "aacp",
+  "ogg", "64", "96", "128", "160", "192", "256", "320", "kbps", "k", "ex", "virgin", "paris", "national", "nationale", "stream", "flux", "high", "low"];
 const EXTRAS = ["classics", "classic", "hits", "new", "80", "90", "2000", "best", "love", "rock", "dance", "jazz", "pop", "hiphop", "reggae", "soul", "nuit", "nouvelle", "chill", "latino", "rap"];
 function officielParNom(s) {
   const fw = fipWeb(s.nom); if (fw) return { rf: FIP_WEB[fw] };
@@ -317,7 +319,8 @@ function officielParNom(s) {
   const m = mots[0] === "radio" ? mots.slice(1) : mots;
   let trouve = null, n = 0, debut = "";
   m.slice(0, 4).forEach((w, i) => { debut += w; if (OFFICIELS[debut]) { trouve = OFFICIELS[debut]; n = i + 1; } });
-  if (trouve && m.slice(n).some((w) => EXTRAS.includes(w) && !(w === "rock" && trouve.oui))) return null;
+  // Tout mot en plus qui n'est pas anodin (« Classics », « Sketches », « 2000 », « Belgique »…) désigne une autre radio
+  if (trouve && m.slice(n).some((w) => !PERMIS.includes(w))) return null;
   return trouve;
 }
 const INUTILES = ["publicit", "advert", "jingle", "en direct", "live stream", "unknown", "inconnu", "now playing", "info goes here", "untitled", "no title"];
