@@ -792,20 +792,27 @@ async function genreDe(p) {
   if (p.feed in genresConnus) return genresConnus[p.feed];
   const url = `https://itunes.apple.com/search?media=podcast&country=fr&limit=10&term=${encodeURIComponent(p.titre)}`;
   let d; try { d = await json(url); } catch { d = await jsonp(url); }
-  const trouve = (d.results || []).find((r) => r.feedUrl === p.feed);
+  const norme = (u) => String(u || "").trim().replace(/^http:/i, "https:").replace(/\/+$/, "").toLowerCase();
+  const resultats = d.results || [];
+  const trouve = resultats.find((r) => norme(r.feedUrl) === norme(p.feed))
+    || resultats.find((r) => (r.collectionName || "").toLowerCase() === p.titre.toLowerCase());
   genresConnus[p.feed] = trouve?.primaryGenreId ? String(trouve.primaryGenreId) : null;
   return genresConnus[p.feed];
 }
 async function chargerSimilaires(p) {
   const zone = $("#p-similaires"), titre = $("#p-sim-titre");
   zone.innerHTML = ""; titre.hidden = true;
+  const aucun = () => { if (podcastOuvert !== p) return; titre.hidden = false; zone.innerHTML = `<p class="doux">Pas de podcasts similaires trouvés pour le moment.</p>`; };
   try {
-    const g = await genreDe(p); if (!g || podcastOuvert !== p) return;
+    const g = await genreDe(p);
+    if (podcastOuvert !== p) return;
+    if (!g) return aucun();
     const l = (await podcastsPopulaires(g)).filter((x) => x.feed !== p.feed).slice(0, 8);
-    if (podcastOuvert !== p || !l.length) return;
+    if (podcastOuvert !== p) return;
+    if (!l.length) return aucun();
     derniersSimilaires = l; titre.hidden = false;
     zone.innerHTML = l.map((x, i) => `<div class="ligne"><img src="${echap(x.image)}" alt="" loading="lazy"><div class="txt"><b class="nom-pod" data-voir-sim="${i}">${echap(x.titre)}</b><small>${echap(x.auteur)}</small></div></div>`).join("");
-  } catch {}
+  } catch (err) { console.warn("Podcasts similaires :", err); aucun(); }
 }
 $("#p-similaires").addEventListener("click", (e) => { const v = e.target.closest("[data-voir-sim]"); if (v) ouvrirPodcast(derniersSimilaires[+v.dataset.voirSim]); });
 function afficherEpisodes() {
