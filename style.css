@@ -346,3 +346,7 @@ html.clair .halos i { opacity: .35; }
 /* Logos des vignettes : affichés en fondu une fois validés (pas de clignotement pendant la recherche du bon logo) */
 .tuile img.logo[data-radio-logo] { opacity: 0; transition: opacity .35s; }
 .tuile img.logo[data-radio-logo].pret { opacity: 1; }
+
+.nom-pod { cursor: pointer; }
+.nom-pod:hover { text-decoration: underline; }
+.sim-titre { margin: 18px 0 8px; font-size: 16px; }

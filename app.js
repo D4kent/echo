@@ -781,7 +781,22 @@ async function ouvrirPodcast(p) {
   } catch {
     $("#episodes").innerHTML = `<p class="erreur">Ce podcast ne laisse pas lire sa liste d'épisodes depuis un navigateur. Il reste disponible dans l'appli Android.</p>`;
   }
+  chargerSimilaires(p);
 }
+// Podcasts similaires : même genre iTunes (seulement pour les podcasts trouvés par la recherche)
+let derniersSimilaires = [];
+async function chargerSimilaires(p) {
+  const zone = $("#p-similaires"), titre = $("#p-sim-titre");
+  zone.innerHTML = ""; titre.hidden = true;
+  if (!p.genre) return;
+  try {
+    const l = (await podcastsPopulaires(p.genre)).filter((x) => x.feed !== p.feed).slice(0, 8);
+    if (podcastOuvert !== p || !l.length) return;
+    derniersSimilaires = l; titre.hidden = false;
+    zone.innerHTML = l.map((x, i) => `<div class="ligne"><img src="${echap(x.image)}" alt="" loading="lazy"><div class="txt"><b class="nom-pod" data-voir-sim="${i}">${echap(x.titre)}</b><small>${echap(x.auteur)}</small></div></div>`).join("");
+  } catch {}
+}
+$("#p-similaires").addEventListener("click", (e) => { const v = e.target.closest("[data-voir-sim]"); if (v) ouvrirPodcast(derniersSimilaires[+v.dataset.voirSim]); });
 function afficherEpisodes() {
   const p = podcastOuvert; if (!p?.episodes) return;
   const l = [...p.episodes].sort((a, b) => recentsDabord ? b.date - a.date : a.date - b.date);
@@ -899,7 +914,7 @@ async function radiosLocales({ q, tag }) {
   const res = avec(fr);
   return res.length >= 15 ? res.slice(0, 60) : [...res, ...avec(tout.filter((r) => r.countrycode !== "FR"))].slice(0, 60);
 }
-function depuisItunes(o) { return o.feedUrl ? { feed: o.feedUrl, titre: o.collectionName || o.trackName, auteur: o.artistName || "", image: o.artworkUrl600 || o.artworkUrl100 } : null; }
+function depuisItunes(o) { return o.feedUrl ? { feed: o.feedUrl, titre: o.collectionName || o.trackName, auteur: o.artistName || "", image: o.artworkUrl600 || o.artworkUrl100, genre: o.primaryGenreId ? String(o.primaryGenreId) : null } : null; }
 async function podcastsPopulaires(genre) {
   const g = genre ? `/genre=${genre}` : "";
   let ids = [];
@@ -971,7 +986,7 @@ function lignesPodcasts(pods) {
   derniersResultats.pods = pods;
   return pods.map((p) => {
     const deja = suivis.some((x) => x.feed === p.feed);
-    return `<div class="ligne"><img src="${echap(p.image)}" alt="" loading="lazy"><div class="txt"><b>${echap(p.titre)}</b><small>${echap(p.auteur)}</small></div>
+    return `<div class="ligne"><img src="${echap(p.image)}" alt="" loading="lazy"><div class="txt"><b class="nom-pod" data-voir-pod="${echap(p.feed)}">${echap(p.titre)}</b><small>${echap(p.auteur)}</small></div>
       <button class="bouton ${deja ? "gris" : ""}" data-ajouter-pod="${echap(p.feed)}" ${deja ? "disabled" : ""}>${deja ? "Ajouté" : "Ajouter"}</button></div>`;
   }).join("");
 }
@@ -985,6 +1000,8 @@ function radioDepuisRB(r) {
     couleur: couleurs[Math.abs(h) % couleurs.length], logo: r.logos?.[0] || r.favicon || null, flux: [r.url_resolved], meta: null, perso: true };
 }
 $("#resultats").addEventListener("click", (e) => {
+  const nomPod = e.target.closest("[data-voir-pod]");
+  if (nomPod) { const p = derniersResultats.pods.find((x) => x.feed === nomPod.dataset.voirPod); if (p) ouvrirPodcast(p); return; }
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.ecouter) { const r = derniersResultats.radios.find((x) => x.stationuuid === b.dataset.ecouter); jouerRadio(radioDepuisRB(r)); }
   if (b.dataset.ajouterRadio) {
