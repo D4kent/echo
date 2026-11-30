@@ -804,11 +804,19 @@ async function chargerSimilaires(p) {
   zone.innerHTML = ""; titre.hidden = true;
   const aucun = () => { if (podcastOuvert !== p) return; titre.hidden = false; zone.innerHTML = `<p class="doux">Pas de podcasts similaires trouvés pour le moment.</p>`; };
   try {
-    const g = await genreDe(p);
+    // 1) Même genre iTunes ; 2) à défaut, les autres podcasts du même auteur ou producteur
+    let l = [];
+    try { const g = await genreDe(p); if (g) l = await podcastsPopulaires(g); } catch (err) { console.warn("Similaires (genre) :", err); }
+    l = l.filter((x) => x.feed !== p.feed);
+    if (!l.length && p.auteur) {
+      try {
+        const url = `https://itunes.apple.com/search?media=podcast&country=fr&limit=20&term=${encodeURIComponent(p.auteur)}`;
+        const d = await jsonp(url);
+        l = (d.results || []).map(depuisItunes).filter(Boolean).filter((x) => x.feed !== p.feed);
+      } catch (err) { console.warn("Similaires (auteur) :", err); }
+    }
     if (podcastOuvert !== p) return;
-    if (!g) return aucun();
-    const l = (await podcastsPopulaires(g)).filter((x) => x.feed !== p.feed).slice(0, 8);
-    if (podcastOuvert !== p) return;
+    l = l.slice(0, 8);
     if (!l.length) return aucun();
     derniersSimilaires = l; titre.hidden = false;
     zone.innerHTML = l.map((x, i) => `<div class="ligne"><img src="${echap(x.image)}" alt="" loading="lazy"><div class="txt"><b class="nom-pod" data-voir-sim="${i}">${echap(x.titre)}</b><small>${echap(x.auteur)}</small></div></div>`).join("");
