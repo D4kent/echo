@@ -1,0 +1,38 @@
+/* Écho — habillage du récepteur Google Cast (Styled Media Receiver).
+   Adresse à donner dans la console Google Cast :
+   https://d4kent.github.io/echo/cast/recepteur.css */
+
+/* Fond : nuit violette avec les halos rose et orange d'Écho */
+.background {
+  background-color: #12081C;
+  background-image:
+    radial-gradient(60% 55% at 10% 0%, rgba(255, 45, 138, .30), transparent 70%),
+    radial-gradient(60% 55% at 90% 100%, rgba(255, 154, 46, .22), transparent 70%);
+}
+
+/* Logo affiché en grand au lancement et en veille */
+.logo {
+  background-image: url("logo.png");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+/* Écran de chargement */
+.splash {
+  background-image: url("logo.png");
+  background-size: 40% auto;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+/* Petit logo en coin pendant la lecture */
+.watermark {
+  background-image: url("filigrane.png");
+  background-size: 64px 64px;
+}
+
+/* Barre de progression aux couleurs d'Écho */
+.progressBar {
+  background-color: #FF2D8A;
+}
