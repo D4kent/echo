@@ -189,6 +189,15 @@ input[type=range] { accent-color: var(--a1); }
 .compte img, .compte .ini { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; background: var(--degrade); display: grid; place-items: center; font-weight: 900; color: #fff; }
 .compte small { display: block; color: var(--doux); }
 .ok { color: var(--a2); }
+.offres { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); }
+.offres h4 { margin: 0 0 4px; font-size: 15px; }
+.ligne-offre { display: flex; gap: 8px; margin: 10px 0 4px; }
+.ligne-offre input { flex: 1; min-width: 0; height: 42px; border-radius: 21px; border: 0; padding: 0 16px; background: rgba(255,255,255,.08); color: var(--texte); outline: none; }
+.ligne-offre input:focus { box-shadow: 0 0 0 2px var(--a1); }
+.liste-offres { list-style: none; margin: 6px 0 0; padding: 0; }
+.liste-offres li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; }
+.liste-offres li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.liste-offres .bouton { padding: 6px 12px; font-size: 13px; }
 
 /* Pas de barres de défilement visibles (on défile à la molette, au pavé ou au doigt) */
 * { scrollbar-width: none; }

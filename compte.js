@@ -1,7 +1,7 @@
 // Écho — compte Google : connexion et synchronisation avec l'appli Android (même format de données).
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyCb-WHFKhLwJsq4TLmu0LekJMrOjlAEG3A",
@@ -17,6 +17,53 @@ const E = window.echo; // fonctions exposées par app.js
 
 let ecoute = null, ecouteDroits = null, envoi = null, application = false, distantBrut = {};
 const document_ = (uid) => doc(db, "utilisateurs", uid, "donnees", "principal");
+
+// ───── Écho+ : acheté (statut écrit par le serveur) ou offert par le créateur ─────
+// Même forme d'adresse que l'appli Android et les règles Firestore : minuscules ; Gmail sans les points.
+const EMPREINTE_CREATEUR = "57378B5025ACC53A88C2E8C0D9139EFD6D72D1D1A728136A34D7195D6C0B12BF";
+const normaliser = (a) => {
+  const e = String(a || "").trim().toLowerCase(), i = e.lastIndexOf("@");
+  if (i <= 0) return e;
+  const dom = e.slice(i + 1);
+  return dom === "gmail.com" || dom === "googlemail.com" ? e.slice(0, i).replaceAll(".", "") + "@gmail.com" : e;
+};
+async function empreinte(t) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+let achete = false, offert = false, ecouteOffert = null, ecouteListe = null;
+function majPremium() {
+  window.echoPremium = achete || offert;
+  E.statutPlus?.({ achete, offert });
+}
+function suivreOffert(email) {
+  ecouteOffert?.(); ecouteOffert = null;
+  const a = normaliser(email);
+  if (!a) { offert = false; majPremium(); return; }
+  ecouteOffert = onSnapshot(doc(db, "offerts", a), (s) => {
+    if (s.metadata.fromCache && !s.exists()) return;
+    offert = s.exists(); majPremium();
+  }, (e) => console.warn(e));
+}
+const texteErreur = (e) => e?.code === "permission-denied"
+  ? "Refusé par le serveur : les règles Firestore d'Écho doivent être publiées dans la console Firebase."
+  : "Impossible pour le moment : vérifie la connexion.";
+// Réservé au créateur : les règles Firestore refusent ces opérations à tout autre compte.
+window.echoOffres = {
+  suivre(liste, erreur) {
+    ecouteListe?.();
+    ecouteListe = onSnapshot(collection(db, "offerts"), (s) => liste(s.docs
+      .map((d) => ({ cle: d.id, adresse: d.data().adresse || d.id }))
+      .sort((x, y) => x.adresse.localeCompare(y.adresse))), (e) => erreur(texteErreur(e)));
+    return () => { ecouteListe?.(); ecouteListe = null; };
+  },
+  async offrir(adresse) {
+    const a = String(adresse).trim().toLowerCase();
+    await setDoc(doc(db, "offerts", normaliser(a)), { ajout: Date.now(), adresse: a });
+  },
+  async retirer(cle) { await deleteDoc(doc(db, "offerts", cle)); },
+  texteErreur,
+};
 
 // ───── Conversion vers / depuis le format partagé ─────
 function metaVersTexte(s) {
@@ -90,11 +137,12 @@ async function demarrer(uid) {
     const d = s.data();
     if ((d.maj || 0) > (E.donnees().maj || 0)) importer(d);
   });
-  // Statut Écho+ : document en lecture seule, écrit uniquement par le serveur (jamais par le navigateur)
+  // Statut Écho+ acheté : document en lecture seule, écrit uniquement par le serveur (jamais par le navigateur)
   ecouteDroits?.();
   ecouteDroits = onSnapshot(doc(db, "utilisateurs", uid, "droits", "premium"), (s) => {
-    window.echoPremium = s.exists() && s.data().actif === true;
-  }, (e) => { console.warn(e); window.echoPremium = false; });
+    achete = s.exists() && s.data().actif === true; majPremium();
+  }, (e) => { console.warn(e); achete = false; majPremium(); });
+  suivreOffert(auth.currentUser?.email);
 }
 function changementLocal() {
   if (application || !auth.currentUser) return;
@@ -102,9 +150,15 @@ function changementLocal() {
   envoi = setTimeout(() => setDoc(document_(auth.currentUser.uid), exporter(), { merge: true }).catch((e) => console.warn(e)), 2500);
 }
 
-onAuthStateChanged(auth, (u) => {
-  E.compte(u ? { nom: u.displayName, email: u.email, photo: u.photoURL } : null);
-  if (u) demarrer(u.uid); else { ecoute?.(); ecoute = null; ecouteDroits?.(); ecouteDroits = null; window.echoPremium = false; }
+onAuthStateChanged(auth, async (u) => {
+  const createur = !!u?.email && (await empreinte(normaliser(u.email)).catch(() => "")) === EMPREINTE_CREATEUR;
+  E.compte(u ? { nom: u.displayName, email: u.email, photo: u.photoURL, createur } : null);
+  if (u) demarrer(u.uid);
+  else {
+    ecoute?.(); ecoute = null; ecouteDroits?.(); ecouteDroits = null;
+    ecouteOffert?.(); ecouteOffert = null; ecouteListe?.(); ecouteListe = null;
+    achete = false; offert = false; majPremium();
+  }
 });
 
 window.connecterGoogle = async () => {

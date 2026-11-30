@@ -1,0 +1,68 @@
+rules_version = '2';
+
+// Règles Firestore d'Écho (projet radio-francis), pour l'appli Android ET la version bureau.
+// - Chaque utilisateur connecté ne lit et n'écrit que SES données synchronisées.
+// - Écho+ offert : seul le créateur d'Écho gère la liste ; chacun ne peut lire que sa propre fiche.
+// - Tout le reste est refusé.
+//
+// À coller dans : Console Firebase > Firestore Database > Règles > Publier.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Compte Google connecté dont l'adresse est vérifiée
+    function avecAdresse() {
+      return request.auth != null
+        && ('email' in request.auth.token)
+        && request.auth.token.email_verified == true;
+    }
+
+    // Adresse du compte connecté, sous la forme des fiches « offerts » :
+    // minuscules ; pour Gmail, sans les points (googlemail.com = gmail.com).
+    function adresse() {
+      let e = request.auth.token.email.lower();
+      let p = e.split('@');
+      return p.size() == 2 && (p[1] == 'gmail.com' || p[1] == 'googlemail.com')
+        ? p[0].replace('[.]', '') + '@gmail.com'
+        : e;
+    }
+
+    // Le créateur d'Écho, reconnu par l'empreinte SHA-256 de son adresse (jamais écrite en clair)
+    function estCreateur() {
+      return avecAdresse()
+        && hashing.sha256(adresse()).toHexString() == '57378B5025ACC53A88C2E8C0D9139EFD6D72D1D1A728136A34D7195D6C0B12BF';
+    }
+
+    match /utilisateurs/{uid}/donnees/principal {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Statut Écho+ acheté : lecture seule pour le propriétaire.
+    // L'écriture est réservée au serveur (fonction Firebase avec compte de service), jamais à l'appli.
+    match /utilisateurs/{uid}/droits/{document} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Écho+ offert : une fiche par adresse (identifiant = adresse normalisée).
+    match /offerts/{email} {
+      // Chacun peut seulement savoir si Écho+ LUI est offert
+      allow get: if avecAdresse() && adresse() == email;
+      // Le créateur voit la liste, ajoute et retire
+      allow read, delete: if estCreateur();
+      allow create, update: if estCreateur()
+        && email.size() <= 254
+        && email == email.lower()
+        && email.matches('[^@/ ]+@[^@/ ]+[.][^@/ ]+')
+        && request.resource.data.keys().hasOnly(['ajout', 'adresse'])
+        && request.resource.data.ajout is int
+        && (!('adresse' in request.resource.data)
+            || (request.resource.data.adresse is string && request.resource.data.adresse.size() <= 254));
+    }
+
+    // Refus par défaut de tout autre chemin
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

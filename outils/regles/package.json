@@ -1,0 +1,13 @@
+{
+  "name": "echo-regles-firestore",
+  "private": true,
+  "type": "module",
+  "description": "Vérifie les règles Firestore d'Écho sur l'émulateur Firebase (accès offerts, données de chacun).",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.0.0"
+  }
+}

@@ -1203,20 +1203,70 @@ async function completerLogos() {
 }
 
 // ───────────────────────── Compte Google (voir compte.js) ─────────────────────────
-let compteActuel = null, etatSync = "";
+let compteActuel = null, etatSync = "", statutPlus = { achete: false, offert: false };
 function afficherCompte() {
   const z = $("#zone-compte"); if (!z) return;
   if (compteActuel) {
+    const plus = statutPlus.achete ? "✓ Écho+ est actif. Merci !" : statutPlus.offert ? "✓ Écho+ t'est offert. Profite bien !" : "";
     z.innerHTML = `<div class="compte">${compteActuel.photo ? `<img src="${echap(compteActuel.photo)}" alt="" referrerpolicy="no-referrer">` : `<div class="ini">${echap((compteActuel.nom || "?")[0])}</div>`}
       <div><b>${echap(compteActuel.nom || "Connecté")}</b><small>${echap(compteActuel.email || "")}</small></div></div>
       <p class="${etatSync ? "doux" : "ok"}">${echap(etatSync || "✓ Synchronisé avec ton téléphone")}</p>
-      <button class="bouton gris" id="b-deconnexion">Se déconnecter</button>`;
+      ${plus ? `<p class="ok">${plus}</p>` : ""}
+      <button class="bouton gris" id="b-deconnexion">Se déconnecter</button>
+      ${compteActuel.createur ? `<div class="offres">
+        <h4>Offrir Écho+</h4>
+        <p class="doux">Les comptes Google de ces adresses ont Écho+ gratuitement, sur la version bureau et le téléphone, dès qu'ils sont connectés. Retirer une adresse reprend l'accès.</p>
+        <div class="ligne-offre"><input id="offre-adresse" type="email" inputmode="email" autocomplete="off" maxlength="254" placeholder="Adresse e-mail (compte Google)" aria-label="Adresse e-mail à qui offrir Écho+"><button class="bouton" id="b-offrir">Offrir</button></div>
+        <p class="ok" id="offre-message" role="status"></p>
+        <ul class="liste-offres" id="liste-offres"></ul>
+      </div>` : ""}`;
     $("#b-deconnexion").onclick = () => window.deconnecterGoogle?.();
+    if (compteActuel.createur) brancherOffres(); else arreterOffres();
   } else {
     z.innerHTML = `<button class="bouton google" id="b-connexion"><b>G</b> Se connecter avec Google</button>
       ${etatSync ? `<p class="erreur">${echap(etatSync)}</p>` : ""}`;
     $("#b-connexion").onclick = () => window.connecterGoogle?.();
+    arreterOffres();
   }
+}
+
+// Écho+ offert (réservé au créateur ; le serveur refuse ces changements à tout autre compte)
+let offres = [], saisieOffre = "", messageOffre = "", finSuiviOffres = null;
+function brancherOffres() {
+  const champ = $("#offre-adresse"), bouton = $("#b-offrir");
+  if (!champ || !window.echoOffres) return;
+  champ.value = saisieOffre;
+  champ.oninput = () => { saisieOffre = champ.value; messageOffre = ""; afficherMessageOffre(); };
+  const envoyer = async () => {
+    const a = champ.value.trim();
+    if (a.length > 254 || !/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(a)) { messageOffre = "Adresse e-mail invalide"; afficherMessageOffre(); return; }
+    bouton.disabled = true; messageOffre = "Envoi…"; afficherMessageOffre();
+    try { await window.echoOffres.offrir(a); saisieOffre = ""; champ.value = ""; messageOffre = `✓ Écho+ offert à ${a}`; }
+    catch (e) { messageOffre = window.echoOffres.texteErreur(e); }
+    bouton.disabled = false; afficherMessageOffre();
+  };
+  bouton.onclick = envoyer;
+  champ.onkeydown = (e) => { if (e.key === "Enter") envoyer(); };
+  afficherMessageOffre(); afficherListeOffres();
+  if (!finSuiviOffres) finSuiviOffres = window.echoOffres.suivre(
+    (l) => { offres = l; afficherListeOffres(); },
+    (m) => { messageOffre = m; afficherMessageOffre(); });
+}
+function arreterOffres() { finSuiviOffres?.(); finSuiviOffres = null; offres = []; messageOffre = ""; }
+function afficherMessageOffre() { const m = $("#offre-message"); if (m) m.textContent = messageOffre; }
+function afficherListeOffres() {
+  const l = $("#liste-offres"); if (!l) return;
+  l.innerHTML = offres.length
+    ? offres.map((o) => `<li><span>${echap(o.adresse)}</span><button class="bouton gris" data-retirer-offre="${echap(o.cle)}">Retirer</button></li>`).join("")
+    : `<li class="doux">Aucune adresse pour le moment.</li>`;
+  l.querySelectorAll("[data-retirer-offre]").forEach((b) => {
+    b.onclick = async () => {
+      const o = offres.find((x) => x.cle === b.dataset.retirerOffre);
+      try { await window.echoOffres.retirer(b.dataset.retirerOffre); messageOffre = `Accès retiré à ${o?.adresse || ""}`; }
+      catch (e) { messageOffre = window.echoOffres.texteErreur(e); }
+      afficherMessageOffre();
+    };
+  });
 }
 window.echo = {
   catalogue: CATALOGUE,
@@ -1233,6 +1283,10 @@ window.echo = {
   },
   etatCompte(t) { etatSync = t; afficherCompte(); },
   compte(c) { compteActuel = c; afficherCompte(); },
+  statutPlus(s) {
+    if (s.achete === statutPlus.achete && s.offert === statutPlus.offert) return;
+    statutPlus = s; afficherCompte();
+  },
 };
 
 // ───────────────────────── Déplacer les vignettes (glisser-déposer) ─────────────────────────
