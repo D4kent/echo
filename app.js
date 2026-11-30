@@ -819,7 +819,7 @@ async function chargerSimilaires(p) {
     l = l.slice(0, 8);
     if (!l.length) return aucun();
     derniersSimilaires = l; titre.hidden = false;
-    zone.innerHTML = l.map((x, i) => `<div class="ligne"><img src="${echap(x.image)}" alt="" loading="lazy"><div class="txt"><b class="nom-pod" data-voir-sim="${i}">${echap(x.titre)}</b><small>${echap(x.auteur)}</small></div></div>`).join("");
+    zone.innerHTML = l.map((x, i) => `<button class="sim-pastille" data-voir-sim="${i}" title="${echap(x.titre)}">${x.image ? `<img src="${echap(x.image)}" alt="" loading="lazy">` : ""}<span>${echap(x.titre)}</span></button>`).join("");
   } catch (err) { console.warn("Podcasts similaires :", err); aucun(); }
 }
 $("#p-similaires").addEventListener("click", (e) => { const v = e.target.closest("[data-voir-sim]"); if (v) ouvrirPodcast(derniersSimilaires[+v.dataset.voirSim]); });

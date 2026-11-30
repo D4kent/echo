@@ -351,5 +351,11 @@ html.clair .halos i { opacity: .35; }
 .nom-pod:hover { text-decoration: underline; }
 .sim-titre { margin: 18px 0 8px; font-size: 16px; }
 
-/* Podcasts similaires : hauteur fixe pour ne pas partager l'espace avec les épisodes */
-.liste.sim { flex: none; max-height: 330px; padding-bottom: 0; }
+/* Podcasts similaires : pastilles défilantes, sous la description */
+.sim-pastilles { flex: none; display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
+.sim-pastilles::-webkit-scrollbar { display: none; }
+.sim-pastille { flex: none; display: inline-flex; align-items: center; gap: 8px; max-width: 260px; padding: 4px 14px 4px 4px;
+  border: 0; border-radius: 999px; background: var(--carte); color: var(--texte); font: inherit; font-size: 13px; cursor: pointer; }
+.sim-pastille img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; background: rgba(255,255,255,.08); }
+.sim-pastille span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sim-pastille:hover { background: color-mix(in srgb, var(--carte) 70%, var(--a1)); }
