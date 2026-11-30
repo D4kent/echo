@@ -225,7 +225,7 @@ function afficherRadios() {
     return `<div class="tuile ${s.sombre ? "sombre" : ""} ${courant?.type === "radio" && courant.id === s.id ? "en-cours" : ""}" draggable="true" data-radio="${echap(s.id)}" style="background:${fond}">
       ${imgLogo("logo", s.nom, candidatsLogo(s.nom, s.logo, s.flux), s.id)}
       <div class="etat"><div class="eq"><i></i><i></i><i></i></div></div>
-      ${s.perso ? `<button class="retirer" data-retirer="${s.id}" title="Retirer">✕</button>` : ""}
+      ${s.perso ? `<button class="retirer" data-retirer="${echap(s.id)}" title="Retirer" aria-label="Retirer ${echap(s.nom)}">✕</button>` : ""}
       <div class="nom">${echap(s.nom)}</div>
       <div class="t1">${echap(t ? t.titre : s.slogan)}</div>
       <div class="t2">${echap(t ? t.artiste : "")}</div>
@@ -335,13 +335,88 @@ async function titreIcecast(flux) {
       const s = src.find((x) => String(x.listenurl || "").endsWith(url.pathname)) || (src.length === 1 ? src[0] : null);
       const brut = s?.title || (s?.artist ? `${s.artist} - ${s.title || ""}` : "");
       if (!brut) continue;
-      const i = brut.indexOf(" - ");
-      return i > 0 ? { artiste: propre(brut.slice(0, i)), titre: propre(brut.slice(i + 3)), pochette: null } : { artiste: "", titre: propre(brut), pochette: null };
+      return coupe(brut);
     } catch {}
   }
   return null;
 }
+// ───── Plateformes de diffusion : titre par leur API publique (comme sur le téléphone) ─────
+const NOMS_SSR = { couleur3: "couleur3", "la-1ere": "la1ere", la1ere: "la1ere", "espace-2": "espace2", espace2: "espace2",
+  "option-musique": "optionmusique", optionmusique: "optionmusique", drs1: "srf1", drs2: "srf2kultur", drs3: "srf3",
+  drsvirus: "srfvirus", drs4news: "srf4news", drsmw: "srfmusikwelle", rsj: "radioswissjazz", rsc_de: "radioswissclassic",
+  rsc_fr: "radioswissclassic", rsc_it: "radioswissclassic", rsp: "radioswisspop", reteuno: "reteuno", retedue: "retedue",
+  retetre: "retetre", rr: "rtr" };
+const chainesSsr = {};
+const coupe = (brut) => {
+  const x = String(brut || "").replace(/\u0000/g, "").trim(); if (!x) return null;
+  for (const sep of [" - ", " – ", " — "]) { const i = x.indexOf(sep); if (i > 0) return { artiste: propre(x.slice(0, i)), titre: propre(x.slice(i + sep.length)), pochette: null }; }
+  return { artiste: "", titre: propre(x), pochette: null };
+};
+async function titreSsr(u, nom) {
+  const segs = u.pathname.toLowerCase().split("/").filter(Boolean);
+  let dossier = null;
+  for (const sg of segs) for (const c of [sg, sg.split(".")[0], sg.split("_")[0]]) if (!dossier && NOMS_SSR[c]) dossier = c;
+  if (!dossier) return null;
+  const attendu = NOMS_SSR[dossier];
+  const unites = /^(drs|srf)/.test(dossier) ? ["srf"] : /^(rete|rsi)/.test(dossier) ? ["rsi"] : dossier === "rr" ? ["rtr"] : /^rs/.test(dossier) ? ["srf", "rts", "rsi"] : ["rts", "srf"];
+  for (const unite of unites) {
+    if (!chainesSsr[unite]) chainesSsr[unite] = lireJson(`https://il.srgssr.ch/integrationlayer/2.0/${unite}/channelList/radio`).then((d) => d.channelList || []).catch(() => []);
+    const c = (await chainesSsr[unite]).find((x) => cleNom(x.title) === attendu || (cleNom(x.title).length >= 4 && cleNom(x.title).endsWith(attendu)));
+    if (!c) continue;
+    const d = await lireJson(`https://il.srgssr.ch/integrationlayer/2.0/${unite}/songList/radio/byChannel/${c.id}?pageSize=3`);
+    const now = Date.now();
+    const x = (d.songList || []).find((e) => e.isPlayingNow === true || (e.isPlayingNow == null && e.date && now >= Date.parse(e.date) && now <= Date.parse(e.date) + (e.duration || 0) + 30000));
+    if (!x?.title) return null;
+    return { titre: propre(x.title), artiste: propre(x.artist?.name || ""), pochette: x.imageUrl || null };
+  }
+  return null;
+}
+async function titreHebergeur(s) {
+  for (const f of s.flux || []) {
+    let u; try { u = new URL(f); } catch { continue; }
+    const h = u.hostname, p = u.pathname; let m;
+    try {
+      if (/(srg-ssr|swisstxt)\.ch$/.test(h)) return await titreSsr(u, s.nom);
+      if (/radio\.co$/.test(h) && (m = p.match(/^\/(s[0-9a-f]{10})/))) {
+        const ct = (await lireJson(`https://public.radio.co/stations/${m[1]}/status`)).current_track; if (!ct?.title) return null;
+        const t = coupe(ct.title); if (t) t.pochette = ct.artwork_url_large || ct.artwork_url || null; return t;
+      }
+      if (/radioking\.(com|io)$/.test(h) && (m = p.match(/\/radio\/(\d+)/))) {
+        const o = await lireJson(`https://api.radioking.io/widget/radio/${m[1]}/track/current`); if (!o?.title) return null;
+        return { titre: propre(o.title), artiste: propre(o.artist || ""), pochette: o.cover || null };
+      }
+      if (/laut\.fm$/.test(h)) {
+        const nom = p.replace(/^\//, "").split(/[/.]/)[0]; if (!nom) continue;
+        const o = await lireJson(`https://api.laut.fm/station/${encodeURIComponent(nom)}/current_song`); if (!o?.title) return null;
+        return { titre: propre(o.title), artiste: propre(o.artist?.name || ""), pochette: null };
+      }
+      if ((m = p.match(/^\/listen\/([^/]+)\//))) {
+        const song = (await lireJson(`${u.origin}/api/nowplaying/${m[1]}`))?.now_playing?.song; if (!song) return null;
+        const t = song.title ? { titre: propre(song.title), artiste: propre(song.artist || ""), pochette: null } : coupe(song.text);
+        if (t && song.art && !/generic_song/.test(song.art)) t.pochette = song.art; return t;
+      }
+    } catch {}
+  }
+  return null;
+}
+// Chanson ou émission : « Couleur 3 - Le journal », « Le Journal horaire de 17h00 » sont des émissions
+const MOTS_EMISSION = /(^|[^\p{L}\p{N}])(journal|flash|infos?|actu(alit[ée]s?)?|m[ée]t[ée]o|[ée]mission|chronique|matinale|magazine|programme|podcast|interview|d[ée]bat|[ée]dition|bulletin|rediffusion|replay)([^\p{L}\p{N}]|$)/u;
+function qualifier(t, nom) {
+  if (!t) return null;
+  const radio = cleNom(nom).replace(/^radio/, ""), art = cleNom(t.artiste).replace(/^radio/, ""), tit = cleNom(t.titre).replace(/^radio/, "");
+  if (radio.length >= 3) {
+    if (tit === radio && !art) return null;
+    if (art && (art === radio || (art.length >= 5 && radio.includes(art)) || (radio.length >= 5 && art.includes(radio))))
+      return !tit || tit === radio ? null : { titre: t.titre, artiste: "", pochette: null, emission: true };
+  }
+  if (!t.artiste && ((radio.length >= 4 && tit.includes(radio)) || MOTS_EMISSION.test(t.titre.toLowerCase()) || t.titre.includes(" : ")))
+    return { ...t, pochette: null, emission: true };
+  return t;
+}
 async function titreRadio(s) {
+  return qualifier(await titreRadioBrut(s), s.nom);
+}
+async function titreRadioBrut(s) {
   const m = metaDe(s);
   try {
     if (m.rf) {
@@ -373,6 +448,7 @@ async function titreRadio(s) {
       if (!cur.title) return null;
       return { titre: propre(cur.title), artiste: propre(cur.artist || ""), pochette: cur.imageUrl || cur.image || null };
     }
+    if (m.icy) { const h = await titreHebergeur(s); if (h) return h; }
     return await titreIcecast(s.flux || []);
   } catch { return null; }
 }
@@ -387,7 +463,7 @@ async function majTitre() {
   const s = toutes().find((x) => x.id === courant.id); if (!s) return;
   let t = await titreRadio(s);
   if (!utile(t)) t = null;
-  if (t && !t.pochette && t.artiste) t.pochette = await pochetteDeezer(t.titre, t.artiste);
+  if (t && !t.emission && !t.pochette && t.artiste) t.pochette = await pochetteDeezer(t.titre, t.artiste);
   if (courant?.type !== "radio" || courant.id !== s.id) return;
   const avant = titres[s.id];
   if (t) titres[s.id] = t; else delete titres[s.id];
@@ -424,7 +500,8 @@ async function majTuiles() {
     await Promise.all([travail(), travail(), travail()]);
   } finally { tuilesEnCours = false; }
 }
-setInterval(() => { if (!document.hidden) majTuiles(); }, 5000);
+let toursTuiles = 0;
+setInterval(() => { if (!document.hidden && ++toursTuiles % 4 === 0) majTuiles(); }, 5000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) majTuiles(); });
 majTuiles();
 
