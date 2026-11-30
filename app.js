@@ -404,13 +404,18 @@ async function titreHebergeur(s) {
 }
 // Chanson ou émission : « Couleur 3 - Le journal », « Le Journal horaire de 17h00 » sont des émissions
 const MOTS_EMISSION = /(^|[^\p{L}\p{N}])(journal|flash|infos?|actu(alit[ée]s?)?|m[ée]t[ée]o|[ée]mission|chronique|matinale|magazine|programme|podcast|interview|d[ée]bat|[ée]dition|bulletin|rediffusion|replay)([^\p{L}\p{N}]|$)/u;
+// Comparaison sans les petits mots (« Rire et Chansons » = « Rire & Chansons »)
+const LIAISONS = ["et", "and", "n", "the", "le", "la", "les", "de", "du"];
+const sansLiaisons = (x) => cleNom(String(x || "").normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !LIAISONS.includes(w)).join(" "));
 function qualifier(t, nom) {
   if (!t) return null;
-  const radio = cleNom(nom).replace(/^radio/, ""), art = cleNom(t.artiste).replace(/^radio/, ""), tit = cleNom(t.titre).replace(/^radio/, "");
+  const radio = sansLiaisons(nom).replace(/^radio/, ""), art = sansLiaisons(t.artiste).replace(/^radio/, ""), tit = sansLiaisons(t.titre).replace(/^radio/, "");
   if (radio.length >= 3) {
     if (tit === radio && !art) return null;
     if (art && (art === radio || (art.length >= 5 && radio.includes(art)) || (radio.length >= 5 && art.includes(radio))))
       return !tit || tit === radio ? null : { titre: t.titre, artiste: "", pochette: null, emission: true };
+    // « Les stars du rire ! - Rire & Chansons » : le « titre » est la radio, l'« artiste » son slogan
+    if (art && tit.length >= 5 && (tit === radio || radio.includes(tit))) return { titre: t.artiste, artiste: "", pochette: null, emission: true };
   }
   if (!t.artiste && ((radio.length >= 4 && tit.includes(radio)) || MOTS_EMISSION.test(t.titre.toLowerCase()) || t.titre.includes(" : ")))
     return { ...t, pochette: null, emission: true };
