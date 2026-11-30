@@ -785,12 +785,23 @@ async function ouvrirPodcast(p) {
 }
 // Podcasts similaires : même genre iTunes (seulement pour les podcasts trouvés par la recherche)
 let derniersSimilaires = [];
+const genresConnus = {};
+// Genre iTunes d'un podcast suivi (on le retrouve par son titre, puis on compare l'adresse du flux)
+async function genreDe(p) {
+  if (p.genre) return p.genre;
+  if (p.feed in genresConnus) return genresConnus[p.feed];
+  const url = `https://itunes.apple.com/search?media=podcast&country=fr&limit=10&term=${encodeURIComponent(p.titre)}`;
+  let d; try { d = await json(url); } catch { d = await jsonp(url); }
+  const trouve = (d.results || []).find((r) => r.feedUrl === p.feed);
+  genresConnus[p.feed] = trouve?.primaryGenreId ? String(trouve.primaryGenreId) : null;
+  return genresConnus[p.feed];
+}
 async function chargerSimilaires(p) {
   const zone = $("#p-similaires"), titre = $("#p-sim-titre");
   zone.innerHTML = ""; titre.hidden = true;
-  if (!p.genre) return;
   try {
-    const l = (await podcastsPopulaires(p.genre)).filter((x) => x.feed !== p.feed).slice(0, 8);
+    const g = await genreDe(p); if (!g || podcastOuvert !== p) return;
+    const l = (await podcastsPopulaires(g)).filter((x) => x.feed !== p.feed).slice(0, 8);
     if (podcastOuvert !== p || !l.length) return;
     derniersSimilaires = l; titre.hidden = false;
     zone.innerHTML = l.map((x, i) => `<div class="ligne"><img src="${echap(x.image)}" alt="" loading="lazy"><div class="txt"><b class="nom-pod" data-voir-sim="${i}">${echap(x.titre)}</b><small>${echap(x.auteur)}</small></div></div>`).join("");
