@@ -1147,7 +1147,7 @@ $("#lecteur").addEventListener("click", (e) => { if (courant?.type === "podcast"
 
 // ───────────────────────── Bulles de présentation ─────────────────────────
 const BULLES = [
-  ["É", "Bienvenue sur Écho", "Tes radios et tes podcasts préférés, réunis au même endroit. Un clic et ça joue."],
+  [`<svg viewBox="0 0 35 39" width="52" height="58" aria-hidden="true"><defs><linearGradient id="bulle-e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FE0D0"/><stop offset="1" stop-color="#8B2FD8"/></linearGradient></defs><g fill="url(#bulle-e)"><rect x="0" y="0" width="35" height="10" rx="5"/><rect x="0" y="14.5" width="29" height="10" rx="5"/><rect x="0" y="29" width="35" height="10" rx="5"/></g></svg>`, "Bienvenue sur Écho", "Tes radios et tes podcasts préférés, réunis au même endroit. Un clic et ça joue."],
   ["＋", "Ajoute tes radios", "Clique sur la loupe, cherche une radio par son nom ou par style, puis « Ajouter ». Clique sur une vignette pour écouter."],
   ["♪", "Et tes podcasts", "Passe sur l'onglet Podcasts : suis tes émissions, déplie un épisode pour lire son résumé, reprends là où tu t'étais arrêté."],
   ["⌨", "Au clavier", "Espace pour lecture / pause, flèches gauche et droite pour changer d'onglet, Échap pour fermer. Les touches multimédia marchent aussi."],
