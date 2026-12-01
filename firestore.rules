@@ -60,6 +60,51 @@ service cloud.firestore {
             || (request.resource.data.adresse is string && request.resource.data.adresse.size() <= 254));
     }
 
+    // Ambiances (Détente, Sommeil, Trajets…) : playlists suggérées par les auditeurs.
+    // Lecture pour tous ; chaque compte n'apporte qu'une voix « rangé » et une voix « écouté »
+    // par élément, prouvée par sa fiche de vote (votes/{uid}) écrite dans la même opération.
+    match /ambiances/{amb}/elements/{cle} {
+      function ambianceConnue() {
+        return amb in ['detente', 'sommeil', 'trajets', 'concentration', 'sport', 'humeur'];
+      }
+      function vote() {
+        return /databases/$(database)/documents/ambiances/$(amb)/elements/$(cle)/votes/$(request.auth.uid);
+      }
+      function aVote(champ) {
+        return exists(vote()) && get(vote()).data.get(champ, false) == true;
+      }
+      function voteApres(champ) {
+        return getAfter(vote()).data.get(champ, false) == true;
+      }
+      function d() { return request.resource.data; }
+
+      allow read: if ambianceConnue();
+      allow create: if request.auth != null && ambianceConnue()
+        && cle.size() <= 64
+        && d().keys().hasOnly(['type', 'nom', 'image', 'ref', 'ajouts', 'ecoutes'])
+        && d().keys().hasAll(['type', 'nom', 'ref', 'ajouts', 'ecoutes'])
+        && d().type in ['radio', 'podcast']
+        && d().nom is string && d().nom.size() <= 200
+        && d().ref is string && d().ref.size() <= 1000
+        && (!('image' in d()) || d().image == null || (d().image is string && d().image.size() <= 1000))
+        && d().ajouts == 1 && d().ecoutes == 0
+        && !aVote('ajout') && voteApres('ajout');
+      allow update: if request.auth != null && ambianceConnue()
+        && d().diff(resource.data).affectedKeys().hasOnly(['ajouts', 'ecoutes'])
+        && ((d().ajouts == resource.data.ajouts + 1 && d().ecoutes == resource.data.ecoutes
+              && !aVote('ajout') && voteApres('ajout'))
+          || (d().ecoutes == resource.data.ecoutes + 1 && d().ajouts == resource.data.ajouts
+              && !aVote('ecoute') && voteApres('ecoute')));
+
+      match /votes/{uid} {
+        allow get: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid && ambianceConnue()
+          && request.resource.data.keys().hasOnly(['ajout', 'ecoute'])
+          && request.resource.data.values().hasOnly([true])
+          && (resource == null || request.resource.data.keys().hasAll(resource.data.keys()));
+      }
+    }
+
     // Refus par défaut de tout autre chemin
     match /{document=**} {
       allow read, write: if false;

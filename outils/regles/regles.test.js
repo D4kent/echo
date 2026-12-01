@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { test, before, after, beforeEach } from "node:test";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, deleteDoc, collection, getDocs } from "firebase/firestore";
+import { doc, getDoc, setDoc, deleteDoc, collection, getDocs, runTransaction, increment, query, where, orderBy, limit } from "firebase/firestore";
 
 const VRAIE = "57378B5025ACC53A88C2E8C0D9139EFD6D72D1D1A728136A34D7195D6C0B12BF";
 const TEST = createHash("sha256").update("createur@exemple.fr").digest("hex").toUpperCase();
@@ -72,4 +72,47 @@ test("données synchronisées : chacun les siennes", async () => {
   await assertFails(getDoc(doc(autre(), "utilisateurs/u-ami/donnees/principal")));
   await assertFails(setDoc(doc(autre(), "utilisateurs/u-ami/donnees/principal"), { maj: 2 }));
   await assertFails(getDoc(doc(ami(), "ailleurs/x")));
+});
+
+// ───── Ambiances : une voix par compte ─────
+const el = (db, amb = "sommeil", cle = "abc") => doc(db, "ambiances", amb, "elements", cle);
+const voteDe = (db, uid, amb = "sommeil", cle = "abc") => doc(db, "ambiances", amb, "elements", cle, "votes", uid);
+const fiche0 = { type: "podcast", nom: "Les Grosses Têtes", image: null, ref: "https://exemple.fr/flux.xml", ajouts: 1, ecoutes: 0 };
+async function voter(db, uid, champ, amb = "sommeil") {
+  await runTransaction(db, async (tx) => {
+    const v = await tx.get(voteDe(db, uid, amb));
+    if (v.exists() && v.data()[champ]) return;
+    const e = await tx.get(el(db, amb));
+    if (!e.exists()) tx.set(el(db, amb), fiche0);
+    else tx.update(el(db, amb), champ === "ajout" ? "ajouts" : "ecoutes", increment(1));
+    tx.set(voteDe(db, uid, amb), { [champ]: true }, { merge: true });
+  });
+}
+
+test("ambiances : rangé et écouté comptent une fois par personne", async () => {
+  await assertSucceeds(voter(ami(), "u-ami", "ajout"));
+  await assertSucceeds(voter(autre(), "u-autre", "ajout"));
+  await assertSucceeds(voter(ami(), "u-ami", "ecoute"));
+  const s = await getDoc(el(env.unauthenticatedContext().firestore()));
+  if (s.data().ajouts !== 2 || s.data().ecoutes !== 1) throw new Error(JSON.stringify(s.data()));
+  // Deuxième voix du même compte : refusée
+  await assertFails(setDoc(el(ami()), { ajouts: 3 }, { merge: true }));
+  await assertFails(runTransaction(ami(), async (tx) => {
+    tx.update(el(ami()), "ajouts", increment(1));
+    tx.set(voteDe(ami(), "u-ami"), { ajout: true }, { merge: true });
+  }));
+  // Sans fiche de vote, ou de +5 d'un coup : refusé
+  await assertFails(setDoc(el(autre()), { ecoutes: 2 }, { merge: true }));
+  await assertFails(runTransaction(compte("u-x", "x@exemple.fr"), async (tx) => {
+    const db = compte("u-x", "x@exemple.fr");
+    tx.update(el(db), "ajouts", increment(5));
+    tx.set(voteDe(db, "u-x"), { ajout: true });
+  }));
+  // Lecture publique et requête des suggestions
+  const db0 = env.unauthenticatedContext().firestore();
+  await assertSucceeds(getDocs(query(collection(db0, "ambiances", "sommeil", "elements"), where("ajouts", ">=", 1), orderBy("ajouts", "desc"), limit(40))));
+  // Votes des autres : illisibles ; ambiance inconnue : refusée
+  await assertFails(getDoc(voteDe(autre(), "u-ami")));
+  await assertFails(voter(ami(), "u-ami", "ajout", "nimporte"));
+  await assertFails(setDoc(voteDe(ami(), "u-ami"), { ajout: false }));
 });
