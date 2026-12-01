@@ -1330,6 +1330,44 @@ deplacable($("#grille-podcasts"), "data-podcast", (ids) => {
   suivis = ids.map((f) => suivis.find((p) => p.feed === f)).filter(Boolean); ecrire("podcasts", suivis);
 });
 
+// ───── Liens partagés depuis l'appli : ?radio=fip, ?flux=…&nom=…, ?podcast=…&titre=… ─────
+function lienPartage() {
+  const q = new URLSearchParams(location.search);
+  const http = (u) => /^https?:\/\//i.test(u || "") && u.length < 2000;
+  let radio = null, pod = null;
+  if (q.get("radio")) { const c = CATALOGUE.find((x) => x.id === q.get("radio")); if (c) radio = { ...c, perso: true }; }
+  if (!radio && http(q.get("flux"))) {
+    const nom = (q.get("nom") || "Radio").trim().slice(0, 60);
+    let h = 0; for (const c of nom) h = (h * 31 + c.charCodeAt(0)) | 0;
+    const logo = /^https:\/\//.test(q.get("logo") || "") ? q.get("logo") : null;
+    radio = { id: "lien-" + Math.abs(h).toString(36), nom, slogan: "Partagée avec Écho", couleur: "#E1017A", logo, flux: [q.get("flux")], meta: null, perso: true };
+  }
+  if (!radio && http(q.get("podcast"))) {
+    const image = /^https:\/\//.test(q.get("image") || "") ? q.get("image") : null;
+    pod = { feed: q.get("podcast"), titre: (q.get("titre") || "Podcast").slice(0, 120), auteur: (q.get("auteur") || "").slice(0, 120), image };
+  }
+  if (!radio && !pod) return;
+  history.replaceState(null, "", location.pathname);
+  const android = /android/i.test(navigator.userAgent);
+  const carte = document.createElement("div");
+  carte.className = "carte-lien";
+  const img = radio ? radio.logo : pod.image;
+  carte.innerHTML = `<button class="fermer-lien" aria-label="Fermer">✕</button>
+    ${img ? `<img src="${echap(img)}" alt="">` : ""}
+    <div class="txt"><small>${radio ? "Radio partagée avec vous" : "Podcast partagé avec vous"}</small><b>${echap(radio ? radio.nom : pod.titre)}</b>${pod?.auteur ? `<small>${echap(pod.auteur)}</small>` : ""}</div>
+    <button class="bouton" data-go>${radio ? "Écouter" : "Ouvrir le podcast"}</button>
+    ${android ? `<a class="appli-lien" href="https://play.google.com/store/apps/details?id=fr.aymeric.mesradios" target="_blank" rel="noopener">Écouter dans l'appli Écho pour Android</a>` : ""}`;
+  document.body.appendChild(carte);
+  carte.querySelector(".fermer-lien").onclick = () => carte.remove();
+  carte.querySelector("[data-go]").onclick = () => {
+    carte.remove();
+    if (radio) {
+      if (!perso.some((s) => s.id === radio.id || s.flux?.[0] === radio.flux[0]) && peutAjouter(perso.length)) { perso.push(radio); ecrire("radiosPerso", perso); afficherRadios(); }
+      jouerRadio(perso.find((s) => s.id === radio.id || s.flux?.[0] === radio.flux[0]) || radio);
+    } else ouvrirPodcast(suivis.find((x) => x.feed === pod.feed) || pod);
+  };
+}
+
 // ───────────────────────── Démarrage ─────────────────────────
 appliquerTheme();
 afficherRadios();
@@ -1338,6 +1376,7 @@ requestAnimationFrame(() => allerPage(0));
 window.addEventListener("resize", () => allerPage(page));
 if (!lire("accueilVu", false)) ouvrirAccueil();
 completerLogos();
+lienPartage();
 chargerAnnuaire().then(() => afficherRadios()).catch(() => {});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
