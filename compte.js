@@ -31,10 +31,11 @@ async function empreinte(t) {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
 }
-let achete = false, offert = false, ecouteOffert = null, ecouteListe = null;
+let achete = false, offert = false, createur = false, ecouteOffert = null, ecouteListe = null;
 function majPremium() {
-  window.echoPremium = achete || offert;
-  E.statutPlus?.({ achete, offert });
+  // Le créateur a toujours Écho+ ; sinon acheté (écrit par le serveur) ou offert
+  window.echoPremium = achete || offert || createur;
+  E.statutPlus?.({ achete: achete || createur, offert });
 }
 function suivreOffert(email) {
   ecouteOffert?.(); ecouteOffert = null;
@@ -151,13 +152,14 @@ function changementLocal() {
 }
 
 onAuthStateChanged(auth, async (u) => {
-  const createur = !!u?.email && (await empreinte(normaliser(u.email)).catch(() => "")) === EMPREINTE_CREATEUR;
+  createur = !!u?.email && (await empreinte(normaliser(u.email)).catch(() => "")) === EMPREINTE_CREATEUR;
   E.compte(u ? { nom: u.displayName, email: u.email, photo: u.photoURL, createur } : null);
+  majPremium();
   if (u) demarrer(u.uid);
   else {
     ecoute?.(); ecoute = null; ecouteDroits?.(); ecouteDroits = null;
     ecouteOffert?.(); ecouteOffert = null; ecouteListe?.(); ecouteListe = null;
-    achete = false; offert = false; majPremium();
+    achete = false; offert = false; createur = false; majPremium();
   }
 });
 
