@@ -60,12 +60,13 @@ service cloud.firestore {
             || (request.resource.data.adresse is string && request.resource.data.adresse.size() <= 254));
     }
 
-    // Ambiances (Détente, Sommeil, Trajets…) : playlists suggérées par les auditeurs.
+    // Ambiances (podcasts) et genres (radios) : playlists suggérées par les auditeurs.
     // Lecture pour tous ; chaque compte n'apporte qu'une voix « rangé » et une voix « écouté »
     // par élément, prouvée par sa fiche de vote (votes/{uid}) écrite dans la même opération.
     match /ambiances/{amb}/elements/{cle} {
       function ambianceConnue() {
-        return amb in ['detente', 'sommeil', 'trajets', 'concentration', 'sport', 'humeur'];
+        // Genres de radios, ambiances de podcasts, et celles ajoutées par les auditeurs (même nom = même identifiant)
+        return amb.matches('[a-z0-9-]{2,40}');
       }
       function vote() {
         return /databases/$(database)/documents/ambiances/$(amb)/elements/$(cle)/votes/$(request.auth.uid);

@@ -114,6 +114,7 @@ test("ambiances : rangé et écouté comptent une fois par personne", async () =
   await assertSucceeds(getDocs(query(collection(db0, "ambiances", "sommeil", "elements"), where("ajouts", ">=", 1), orderBy("ajouts", "desc"), limit(40))));
   // Votes des autres : illisibles ; ambiance inconnue : refusée
   await assertFails(getDoc(voteDe(autre(), "u-ami")));
-  await assertFails(voter(ami(), "u-ami", "ajout", "nimporte"));
+  await assertFails(voter(ami(), "u-ami", "ajout", "Pas Valide!"));
+  await assertSucceeds(voter(ami(), "u-ami", "ajout", "reggae"));
   await assertFails(setDoc(voteDe(ami(), "u-ami"), { ajout: false }));
 });
