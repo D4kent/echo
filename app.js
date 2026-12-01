@@ -1203,7 +1203,7 @@ async function completerLogos() {
 }
 
 // ───────────────────────── Compte Google (voir compte.js) ─────────────────────────
-let compteActuel = null, etatSync = "", statutPlus = { achete: false, offert: false };
+let compteActuel = null, etatSync = "", statutPlus = { achete: false, offert: false }, suppressionDemandee = false;
 function afficherCompte() {
   const z = $("#zone-compte"); if (!z) return;
   if (compteActuel) {
@@ -1213,6 +1213,7 @@ function afficherCompte() {
       <p class="${etatSync ? "doux" : "ok"}">${echap(etatSync || "✓ Synchronisé avec ton téléphone")}</p>
       ${plus ? `<p class="ok">${plus}</p>` : ""}
       <button class="bouton gris" id="b-deconnexion">Se déconnecter</button>
+      <button class="bouton gris" id="b-supprimer-compte">${suppressionDemandee ? "Confirmer la suppression du compte" : "Supprimer mon compte"}</button>
       ${compteActuel.createur ? `<div class="offres">
         <h4>Offrir Écho+</h4>
         <p class="doux">Les comptes Google de ces adresses ont Écho+ gratuitement, sur la version bureau et le téléphone, dès qu'ils sont connectés. Retirer une adresse reprend l'accès.</p>
@@ -1221,6 +1222,11 @@ function afficherCompte() {
         <ul class="liste-offres" id="liste-offres"></ul>
       </div>` : ""}`;
     $("#b-deconnexion").onclick = () => window.deconnecterGoogle?.();
+    // Double appui, comme dans l'appli : le compte et les données synchronisées sont effacés
+    $("#b-supprimer-compte").onclick = () => {
+      if (!suppressionDemandee) { suppressionDemandee = true; afficherCompte(); return; }
+      suppressionDemandee = false; window.supprimerCompteGoogle?.();
+    };
     if (compteActuel.createur) brancherOffres(); else arreterOffres();
   } else {
     z.innerHTML = `<button class="bouton google" id="b-connexion"><b>G</b> Se connecter avec Google</button>

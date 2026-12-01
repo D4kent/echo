@@ -1,6 +1,6 @@
 // Écho — compte Google : connexion et synchronisation avec l'appli Android (même format de données).
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, deleteUser, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const app = initializeApp({
@@ -168,4 +168,22 @@ window.connecterGoogle = async () => {
   catch (e) { if (e.code !== "auth/popup-closed-by-user") E.etatCompte("Connexion impossible : " + (e.code || e.message)); }
 };
 window.deconnecterGoogle = () => signOut(auth);
+// Suppression du compte depuis la version bureau (exigée par Google Play : une voie web pour effacer ses données)
+window.supprimerCompteGoogle = async () => {
+  const u = auth.currentUser;
+  if (!u) return;
+  E.etatCompte("Suppression du compte…");
+  try {
+    ecoute?.(); ecoute = null;
+    await deleteDoc(document_(u.uid));
+    try { await deleteUser(u); }
+    catch (e) {
+      // Connexion trop ancienne : Google redemande le compte, puis on termine
+      if (e.code !== "auth/requires-recent-login") throw e;
+      await reauthenticateWithPopup(u, new GoogleAuthProvider());
+      await deleteUser(u);
+    }
+    E.etatCompte("");
+  } catch (e) { console.warn(e); E.etatCompte("Suppression impossible : " + (e.code || e.message)); }
+};
 window.changementLocal = changementLocal;
