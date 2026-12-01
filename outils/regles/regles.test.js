@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { test, before, after, beforeEach } from "node:test";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, deleteDoc, collection, getDocs, runTransaction, increment, query, where, orderBy, limit } from "firebase/firestore";
+import { doc, getDoc, setDoc, deleteDoc, updateDoc, collection, getDocs, runTransaction, increment, query, where, orderBy, limit } from "firebase/firestore";
 
 const VRAIE = "57378B5025ACC53A88C2E8C0D9139EFD6D72D1D1A728136A34D7195D6C0B12BF";
 const TEST = createHash("sha256").update("createur@exemple.fr").digest("hex").toUpperCase();
@@ -78,13 +78,14 @@ test("données synchronisées : chacun les siennes", async () => {
 const el = (db, amb = "sommeil", cle = "abc") => doc(db, "ambiances", amb, "elements", cle);
 const voteDe = (db, uid, amb = "sommeil", cle = "abc") => doc(db, "ambiances", amb, "elements", cle, "votes", uid);
 const fiche0 = { type: "podcast", nom: "Les Grosses Têtes", image: null, ref: "https://exemple.fr/flux.xml", ajouts: 1, ecoutes: 0 };
-async function voter(db, uid, champ, amb = "sommeil") {
+const compteur = { ajout: "ajouts", ecoute: "ecoutes", signale: "signalements" };
+async function voter(db, uid, champ, amb = "sommeil", fiche = fiche0) {
   await runTransaction(db, async (tx) => {
     const v = await tx.get(voteDe(db, uid, amb));
     if (v.exists() && v.data()[champ]) return;
     const e = await tx.get(el(db, amb));
-    if (!e.exists()) tx.set(el(db, amb), fiche0);
-    else tx.update(el(db, amb), champ === "ajout" ? "ajouts" : "ecoutes", increment(1));
+    if (!e.exists()) tx.set(el(db, amb), fiche);
+    else tx.update(el(db, amb), compteur[champ], increment(1));
     tx.set(voteDe(db, uid, amb), { [champ]: true }, { merge: true });
   });
 }
@@ -117,4 +118,36 @@ test("ambiances : rangé et écouté comptent une fois par personne", async () =
   await assertFails(voter(ami(), "u-ami", "ajout", "Pas Valide!"));
   await assertSucceeds(voter(ami(), "u-ami", "ajout", "reggae"));
   await assertFails(setDoc(voteDe(ami(), "u-ami"), { ajout: false }));
+});
+
+test("ambiances : signalement, modération par le créateur, effacement de ses voix", async () => {
+  await assertSucceeds(voter(ami(), "u-ami", "ajout"));
+  // Signaler : une fois par personne
+  await assertSucceeds(voter(autre(), "u-autre", "signale"));
+  const dbo = autre();
+  await assertFails(runTransaction(dbo, async (tx) => {
+    tx.update(el(dbo), "signalements", increment(1));
+    tx.set(voteDe(dbo, "u-autre"), { signale: true }, { merge: true });
+  }));
+  // Masquer : réservé au créateur
+  await assertFails(updateDoc(el(ami()), { masque: true }));
+  await assertSucceeds(updateDoc(el(createur()), { masque: true }));
+  await assertFails(updateDoc(el(createur()), { masque: true, ajouts: 50 }));
+  // Chacun efface ses propres voix, pas celles des autres
+  await assertSucceeds(deleteDoc(voteDe(ami(), "u-ami")));
+  await assertFails(deleteDoc(voteDe(ami(), "u-autre")));
+});
+
+test("ambiances : adresses et images vérifiées", async () => {
+  await assertFails(voter(ami(), "u-ami", "ajout", "detente", { ...fiche0, ref: "javascript:alert(1)" }));
+  await assertFails(voter(ami(), "u-ami", "ajout", "detente", { ...fiche0, image: "http://exemple.fr/x.jpg" }));
+  await assertFails(voter(ami(), "u-ami", "ajout", "detente", { ...fiche0, nom: "" }));
+  await assertSucceeds(voter(ami(), "u-ami", "ajout", "detente", { ...fiche0, type: "radio", ref: "catalogue:fip", image: "https://exemple.fr/x.jpg" }));
+});
+
+test("données synchronisées : seulement les rubriques connues", async () => {
+  await assertSucceeds(setDoc(doc(ami(), "utilisateurs/u-ami/donnees/principal"),
+    { maj: 1, radios: "[]", podcasts: "[]", favoris: "[]", positions: "{}", theme: "{}", android: "{}" }));
+  await assertFails(setDoc(doc(ami(), "utilisateurs/u-ami/donnees/principal"), { maj: 2, nimportequoi: "x" }, { merge: true }));
+  await assertSucceeds(deleteDoc(doc(ami(), "utilisateurs/u-ami/donnees/principal")));
 });
