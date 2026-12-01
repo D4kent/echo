@@ -534,6 +534,25 @@ setInterval(() => {
     reveil.dernier = cleMinute; ecrire("reveil", reveil); sonner();
   }
 }, 10000);
+/** Déroulé maison pour choisir la radio (la liste du navigateur ne suit pas le thème d'Écho). */
+function deroule() {
+  const l = toutes(), c = l.find((s) => s.id === reveil.radio) || l[0];
+  const logo = (s) => s?.logo ? `<img src="${echap(s.logo)}" alt="">` : `<span class="r-initiale">${echap((s?.nom || "?")[0])}</span>`;
+  return `<div class="r-deroule">
+    <button class="r-choisie" data-ouvrir aria-haspopup="listbox" aria-expanded="false">${logo(c)}<span>${echap(c?.nom || "Aucune radio")}</span><i class="r-fleche"></i></button>
+    <div class="r-liste" role="listbox" hidden>${l.map((s) => `<button role="option" data-radio-reveil="${echap(s.id)}" class="${s.id === c?.id ? "actif" : ""}" aria-selected="${s.id === c?.id}">${logo(s)}<span>${echap(s.nom)}</span>${s.id === c?.id ? '<b class="r-coche">✓</b>' : ""}</button>`).join("")}</div>
+  </div>`;
+}
+// Logo introuvable : on met l'initiale de la radio à la place
+document.addEventListener("error", (e) => {
+  const im = e.target; if (im.tagName !== "IMG" || !im.closest(".r-deroule")) return;
+  const i = document.createElement("span"); i.className = "r-initiale";
+  i.textContent = (im.closest("button")?.querySelector("span")?.textContent || "?")[0]; im.replaceWith(i);
+}, true);
+document.addEventListener("pointerdown", (e) => {
+  if (e.target.closest(".r-deroule")) return;
+  document.querySelectorAll(".r-deroule.ouvert").forEach((d) => { d.classList.remove("ouvert"); d.querySelector(".r-liste").hidden = true; });
+});
 function sectionReveil() {
   let sec = $("#section-reveil");
   if (!sec) {
@@ -541,13 +560,19 @@ function sectionReveil() {
     $("#zone-compte").closest("section").after(sec);
     sec.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.ouvrir != null) {
+        const d = b.closest(".r-deroule"), ouvert = !d.classList.contains("ouvert");
+        d.classList.toggle("ouvert", ouvert); d.querySelector(".r-liste").hidden = !ouvert; b.setAttribute("aria-expanded", ouvert);
+        if (ouvert) d.querySelector(".r-liste .actif")?.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      if (b.dataset.radioReveil) reveil.radio = b.dataset.radioReveil;
       if (b.dataset.jour) { const j = +b.dataset.jour; reveil.jours = reveil.jours.includes(j) ? reveil.jours.filter((x) => x !== j) : [...reveil.jours, j].sort(); }
       ecrire("reveil", reveil); sectionReveil();
     });
     sec.addEventListener("change", (e) => {
       if (e.target.id === "r-actif") { reveil.actif = e.target.checked; garderEveille(reveil.actif); if (reveil.actif && !reveil.radio) reveil.radio = toutes()[0]?.id || null; }
       if (e.target.id === "r-heure") reveil.heure = e.target.value || "07:00";
-      if (e.target.id === "r-radio") reveil.radio = e.target.value;
       ecrire("reveil", reveil); sectionReveil();
     });
   }
@@ -560,7 +585,7 @@ function sectionReveil() {
     <label class="interrupteur"><span><b>Réveil activé</b><small class="doux">${p ? "Prochaine sonnerie : " + p.toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" }) : "Laisse cet onglet ouvert : l'ordinateur ne se mettra pas en veille."}</small></span>
       <input type="checkbox" id="r-actif" ${reveil.actif ? "checked" : ""}><i></i></label>
     <div class="r-ligne"><input type="time" id="r-heure" value="${echap(reveil.heure)}">
-      <select id="r-radio" aria-label="Radio du réveil">${toutes().map((s) => `<option value="${echap(s.id)}" ${s.id === reveil.radio ? "selected" : ""}>${echap(s.nom)}</option>`).join("")}</select></div>
+      ${deroule()}</div>
     <div class="r-jours">${NOMS_JOURS.map((n, i) => `<button data-jour="${i + 1}" class="${reveil.jours.includes(i + 1) ? "actif" : ""}">${n}</button>`).join("")}</div>
     ${reveil.jours.length ? "" : `<p class="doux">Aucun jour choisi : le réveil sonnera une seule fois.</p>`}
     <p class="doux">Pour un vrai réveil, même téléphone éteint : l'appli Écho pour Android.</p>`;
