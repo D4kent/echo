@@ -22,21 +22,33 @@
 <body>
 <main>
   <h1>Politique de confidentialité d'Écho</h1>
-  <p class="date">Appli Android « Écho » et version web (d4kent.github.io/echo). Dernière mise à jour : 30 novembre 2026.</p>
+  <p class="date">Appli Android « Écho » et version web (d4kent.github.io/echo). Dernière mise à jour : 1er décembre 2026.</p>
 
   <p>Écho permet d'écouter des radios et des podcasts. Cette page explique quelles données l'appli utilise, pourquoi, et comment les supprimer. En résumé : <strong>pas de publicité, pas de traceur, aucune donnée vendue</strong>. Sans compte, rien ne quitte ton appareil à part les demandes nécessaires pour écouter.</p>
 
   <h2>1. Sans compte</h2>
-  <p>Tes radios, podcasts suivis, favoris, positions de lecture et réglages sont enregistrés uniquement sur ton appareil (ou dans ton navigateur pour la version web). Écho ne les envoie à personne.</p>
+  <p>Tes radios, podcasts suivis, positions de lecture, rangements par genre ou ambiance et réglages sont enregistrés uniquement sur ton appareil (ou dans ton navigateur pour la version web). Écho ne les envoie à personne.</p>
 
   <h2>2. Avec un compte Google (facultatif)</h2>
   <p>Si tu te connectes avec Google pour synchroniser ton téléphone et ton ordinateur, Écho utilise Firebase (service de Google) :</p>
   <table>
     <tr><th>Donnée</th><th>Pourquoi</th></tr>
     <tr><td>Nom, adresse e-mail, photo de profil, identifiant du compte</td><td>Te reconnaître et afficher ton compte</td></tr>
-    <tr><td>Listes de radios et de podcasts, favoris, positions de lecture, réglages d'affichage</td><td>Les retrouver sur tes autres appareils</td></tr>
+    <tr><td>Listes de radios et de podcasts, positions de lecture, réglages d'affichage</td><td>Les retrouver sur tes autres appareils</td></tr>
   </table>
   <p>Ces données sont stockées sur les serveurs de Google Firebase et ne sont accessibles qu'à ton compte.</p>
+
+  <h2>2 bis. Suggestions des auditeurs (genres et ambiances)</h2>
+  <p>Quand tu es connecté et que tu ranges une radio ou un podcast dans un genre ou une ambiance (Rock, Sommeil, Trajets…), ou que tu l'écoutes depuis ce classement, Écho enregistre une <strong>voix anonyme</strong> pour faire apparaître les suggestions et le top des auditeurs :</p>
+  <table>
+    <tr><th>Donnée</th><th>Qui la voit</th></tr>
+    <tr><td>La radio ou le podcast (nom, image, adresse du flux) et les compteurs (rangé, écouté, signalé)</td><td>Tous les utilisateurs d'Écho, sans aucune information sur toi</td></tr>
+    <tr><td>Ta voix, rattachée à l'identifiant de ton compte, pour qu'une personne ne compte qu'une fois</td><td>Toi seul</td></tr>
+  </table>
+  <p>Tes voix sont effacées quand tu supprimes ton compte. Une suggestion déplacée peut être signalée par un appui long ; signalée par deux personnes, elle n'est plus proposée.</p>
+
+  <h2>2 ter. Écho+ offert</h2>
+  <p>Le créateur d'Écho peut offrir Écho+ à une adresse e-mail. Cette adresse est alors enregistrée dans Firebase : seul le créateur voit la liste, et chaque personne ne peut vérifier que la sienne. Pour la faire retirer, écris à l'adresse de contact de la fiche Google Play.</p>
 
   <h2>3. Achats (Écho+)</h2>
   <p>Les achats passent par Google Play. Écho reçoit seulement la confirmation de l'achat ; il ne voit jamais tes informations de paiement.</p>
@@ -49,9 +61,11 @@
   <ul>
     <li>Les serveurs des radios elles-mêmes (flux audio, titres en cours) et leurs plateformes de diffusion (Radio France, SSR, NRJ, Lagardère, RTL, Infomaniak, AzuraCast, Radio.co, RadioKing, laut.fm, Zeno, Triton…)</li>
     <li>L'annuaire libre Radio Browser (recherche de radios)</li>
-    <li>Apple iTunes et Deezer (recherche de podcasts, pochettes, liens vers les morceaux)</li>
+    <li>Apple iTunes, l'annuaire de podcasts fyyd et Deezer (recherche de podcasts, pochettes, liens vers les morceaux)</li>
     <li>Wikidata / Wikimedia Commons (logos des radios)</li>
-    <li>Discogs, Last.fm, Genius, TheAudioDB, Songfacts, histoiredeschansons.com (fiche « artiste et chanson »)</li>
+    <li>Wikipédia, Discogs, Last.fm, Genius, TheAudioDB, Songfacts, histoiredeschansons.com (fiche « artiste et chanson »)</li>
+    <li>Google ML Kit (traduction des textes en français, faite sur ton téléphone ; seul le modèle de langue est téléchargé)</li>
+    <li>Google Cast, si tu envoies le son vers une TV ou une enceinte</li>
     <li>Version web uniquement : quand une radio refuse les navigateurs, la demande passe par un relais public (allorigins.win, codetabs.com ou corsproxy.io), qui voit alors l'adresse demandée.</li>
   </ul>
 
@@ -60,7 +74,7 @@
 
   <h2>7. Conservation et suppression</h2>
   <ul>
-    <li><strong>Supprimer ton compte</strong> : Options → Compte Google → « Supprimer mon compte ». Ton compte et toutes les données synchronisées sont effacés.</li>
+    <li><strong>Supprimer ton compte</strong> : Options → Compte Google → « Supprimer mon compte ». Ton compte, toutes les données synchronisées et tes voix dans les suggestions sont effacés.</li>
     <li>Désinstaller l'appli (ou effacer les données du site dans ton navigateur) supprime les données enregistrées sur l'appareil.</li>
   </ul>
 
