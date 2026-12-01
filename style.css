@@ -379,3 +379,95 @@ html.clair .halos i { opacity: .35; }
 .carte-lien .appli-lien { grid-column: 1 / -1; text-align: center; color: var(--a1); font-size: 13px; font-weight: 600; text-decoration: none; }
 .carte-lien .fermer-lien { position: absolute; top: 6px; right: 10px; color: var(--doux); font-size: 13px; background: none; }
 @keyframes lienEntre { from { opacity: 0; transform: translate(-50%, 30px) scale(.95); } }
+
+/* ───── Mode nuit (lune) : tout plus sombre, vignettes comprises ───── */
+html.nuit { --fond: #000 !important; --carte: #0C0B0D !important; --texte: #CFC6CC !important; --doux: #7D747A !important; }
+html.nuit .tuile, html.nuit .lecteur, html.nuit .halos { filter: brightness(.62) saturate(.8); }
+html.nuit .tuile:hover { filter: brightness(.8) saturate(.85); }
+#bouton-nuit.actif { background: var(--degrade); }
+#bouton-nuit.actif svg { fill: #fff; }
+
+/* ───── Bouton blind test ───── */
+.bouton-blind { height: 46px; padding: 0 18px; border-radius: 23px; background: var(--carte); color: var(--texte); font-weight: 800; font-size: 15px;
+  border: 2px solid color-mix(in srgb, var(--a1) 70%, transparent); transition: transform .15s; }
+.bouton-blind:hover { transform: scale(1.04); }
+.bouton-blind.actif { background: var(--degrade); color: #fff; border-color: transparent; }
+
+/* ───── Genres / ambiances ───── */
+.barre-ambiances { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 14px; scrollbar-width: none; }
+.barre-ambiances::-webkit-scrollbar { display: none; }
+.barre-ambiances button { flex: none; padding: 8px 15px; border-radius: 18px; background: var(--carte); color: var(--texte); font-size: 14px; white-space: nowrap; }
+.barre-ambiances button.actif { background: var(--degrade); color: #fff; font-weight: 700; }
+.barre-ambiances button.ajout { font-weight: 800; padding: 8px 13px; }
+.tuile[hidden] { display: none !important; }
+.menu-ranger { position: fixed; z-index: 70; width: 290px; max-height: 80vh; overflow-y: auto; background: var(--carte); border-radius: 20px; padding: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.5); animation: menuEntre .18s cubic-bezier(.3,.9,.4,1.2); }
+@keyframes menuEntre { from { opacity: 0; transform: scale(.92); } }
+.menu-titre { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.menu-titre img { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; background: #fff; }
+.menu-titre b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-cats { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.menu-cats button { padding: 6px 12px; border-radius: 15px; background: rgba(127,127,127,.15); color: var(--texte); font-size: 13px; }
+.menu-cats button.actif { background: var(--degrade); color: #fff; font-weight: 700; }
+.menu-actions { display: flex; gap: 8px; }
+.menu-actions button { flex: 1; padding: 9px; border-radius: 14px; background: rgba(127,127,127,.15); color: var(--texte); font-weight: 700; }
+.menu-actions .danger { background: #E5484D; color: #fff; }
+
+/* ───── Tri des épisodes ───── */
+.menu-tri { position: fixed; z-index: 70; display: flex; flex-direction: column; background: var(--carte); border-radius: 16px; padding: 6px; box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+.menu-tri button { text-align: left; padding: 10px 14px; border-radius: 11px; color: var(--texte); font-size: 14px; white-space: nowrap; }
+.menu-tri button:hover { background: rgba(127,127,127,.15); }
+.menu-tri button.actif { color: var(--a1); font-weight: 800; }
+
+/* ───── Lecteur : partage ───── */
+#l-partage svg { width: 18px; height: 18px; fill: var(--texte); display: block; }
+.lecteur .infos { cursor: pointer; }
+
+/* ───── Fiche du morceau ───── */
+.fiche { overflow-y: auto; padding: 4px 4px 28px; text-align: center; }
+.fiche .f-pochette { width: min(260px, 70%); aspect-ratio: 1; object-fit: cover; border-radius: 26px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+.fiche h2 { margin: 18px 0 2px; font-size: 26px; font-weight: 900; }
+.fiche .f-artiste { font-size: 18px; color: var(--a1); font-weight: 700; }
+.fiche .f-album { margin-top: 4px; font-size: 14px; }
+.fiche .f-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px 0 8px; }
+.fiche .f-liens a { padding: 9px 16px; border-radius: 18px; background: var(--carte); color: var(--texte); text-decoration: none; font-weight: 700; font-size: 14px; }
+.fiche h3 { text-align: left; margin: 20px 0 6px; }
+.fiche .f-bio { text-align: left; line-height: 1.55; }
+.fiche .f-bio a { color: var(--a1); }
+
+/* ───── Blind test ───── */
+.carte-blind { position: fixed; left: 50%; transform: translateX(-50%); bottom: 112px; z-index: 6; width: min(640px, calc(100% - 40px));
+  background: var(--carte); border-radius: 24px; padding: 14px 18px; box-shadow: 0 18px 50px rgba(0,0,0,.4);
+  border: 1.5px solid transparent; background-image: linear-gradient(var(--carte), var(--carte)), var(--degrade); background-origin: border-box; background-clip: padding-box, border-box; }
+.b-tete { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.b-tete b { color: var(--a1); font-weight: 900; }
+.b-tete span { flex: 1; font-size: 13px; text-align: right; }
+.b-tete .lien, .b-ecoute .lien { color: var(--a1); font-weight: 700; }
+.b-ecoute, .b-revele { display: flex; align-items: center; gap: 14px; }
+.b-micro { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--degrade); position: relative; animation: pulse 1s ease-in-out infinite alternate; }
+.b-micro::after { content: ""; position: absolute; left: 17px; top: 13px; width: 12px; height: 18px; border-radius: 6px; background: #fff; }
+@keyframes pulse { to { transform: scale(1.1); } }
+.b-txt { flex: 1; min-width: 0; }
+.b-barres { display: flex; align-items: flex-end; gap: 3px; height: 20px; margin-top: 4px; }
+.b-barres i { width: 4px; height: 3px; border-radius: 2px; background: var(--doux); opacity: .5; transition: height .08s; }
+.b-barres i.fort { background: var(--a1); opacity: 1; }
+.b-ok { color: var(--a2); font-weight: 800; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-revele img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }
+.b-revele .b-txt b, .b-revele .b-txt div { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-bonus { color: var(--a2); font-weight: 700; }
+.b-points { font-size: 28px; font-weight: 900; color: var(--a2); }
+/* Pendant la manche : rien ne trahit le morceau */
+body.blind-masque .tuile.en-cours .t1, body.blind-masque .tuile.en-cours .t2 { visibility: hidden; }
+body.blind-masque #l-pochette { filter: blur(14px); }
+
+/* ───── Réveil ───── */
+.r-ligne { display: flex; gap: 10px; margin: 12px 0; }
+.r-ligne input[type=time] { font: inherit; font-size: 26px; font-weight: 900; padding: 6px 12px; border-radius: 14px; border: 0; background: rgba(127,127,127,.15); color: var(--texte); }
+.r-ligne select { flex: 1; min-width: 0; font: inherit; padding: 8px 12px; border-radius: 14px; border: 0; background: rgba(127,127,127,.15); color: var(--texte); }
+.r-jours { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.r-jours button { padding: 7px 12px; border-radius: 15px; background: rgba(127,127,127,.15); color: var(--texte); font-size: 13px; }
+.r-jours button.actif { background: var(--degrade); color: #fff; font-weight: 700; }
+.alerte-reveil { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; gap: 14px; text-align: center; background: rgba(0,0,0,.85); color: #fff; }
+.alerte-reveil b { font-size: 46px; font-weight: 900; }
+.alerte-reveil span { font-size: 22px; }
+.alerte-reveil .bouton { font-size: 22px; padding: 16px 40px; border-radius: 30px; }
