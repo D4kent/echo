@@ -591,8 +591,116 @@ function sectionReveil() {
     <p class="doux">Pour un vrai réveil, même téléphone éteint : l'appli Écho pour Android.</p>`;
 }
 const afficherOptionsOrigine = afficherOptions;
-afficherOptions = function () { afficherOptionsOrigine(); sectionReveil(); };
+afficherOptions = function () { afficherOptionsOrigine(); sectionReveil(); sectionMini(); };
 if (reveil.actif) garderEveille(true);
+
+// ───────────────────────── Mini-lecteur flottant (version bureau) ─────────────────────────
+// Au lancement d'une radio, une petite fenêtre toujours au premier plan montre la pochette, le titre,
+// l'artiste et des raccourcis pour retrouver le morceau sur les plateformes.
+// Chrome / Edge : « Document Picture-in-Picture » (fenêtre qui reste au-dessus des autres) ;
+// ailleurs : une petite fenêtre classique.
+let miniActif = lire("miniLecteur", true);
+let mini = null, miniRadio = null, miniCle = "";
+const PLATEFORMES = [
+  ["Spotify", "#1DB954", (q) => `https://open.spotify.com/search/${encodeURIComponent(q)}`],
+  ["Deezer", "#A238FF", (q) => `https://www.deezer.com/search/${encodeURIComponent(q)}`],
+  ["YouTube Music", "#FF0033", (q) => `https://music.youtube.com/search?q=${encodeURIComponent(q)}`],
+  ["Apple Music", "#FA2D48", (q) => `https://music.apple.com/fr/search?term=${encodeURIComponent(q)}`],
+  ["Amazon Music", "#25D1DA", (q) => `https://music.amazon.fr/search/${encodeURIComponent(q)}`],
+  ["Qobuz", "#4A90E2", (q) => `https://www.qobuz.com/fr-fr/search?q=${encodeURIComponent(q)}`],
+];
+const STYLE_MINI = `
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#0F0B10;color:#fff;height:100vh;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;padding:16px;gap:10px;user-select:none}
+.fond{position:fixed;inset:-40px;background-size:cover;background-position:center;filter:blur(40px) brightness(.45) saturate(1.3);z-index:-1;transition:background-image .4s}
+.poch{width:min(62vw,62vh,260px);aspect-ratio:1;border-radius:22px;object-fit:cover;background:#fff;box-shadow:0 18px 50px rgba(0,0,0,.55);transition:opacity .3s}
+.radio{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:6px}
+.radio i{width:7px;height:7px;border-radius:50%;background:#FF2D8A;box-shadow:0 0 8px #FF2D8A}
+.titre{font-size:20px;font-weight:900;text-align:center;line-height:1.2;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.artiste{font-size:15px;font-weight:600;color:#FFB36B;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ligne{display:flex;gap:8px;align-items:center}
+.lire{width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(120deg,#FF2D8A,#FF9A2E);display:grid;place-items:center}
+.lire svg{width:20px;height:20px;fill:#fff}
+.copier{border:0;cursor:pointer;background:rgba(255,255,255,.12);color:#fff;border-radius:16px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700}
+.plat{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:auto}
+.plat a{display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:15px;background:rgba(255,255,255,.1);color:#fff;text-decoration:none;font-size:12.5px;font-weight:700;transition:background .15s}
+.plat a:hover{background:rgba(255,255,255,.2)}
+.plat a b{width:9px;height:9px;border-radius:50%}
+.plat.off{opacity:.35;pointer-events:none}
+.aide{font-size:11px;opacity:.55;text-align:center}
+`;
+function construireMini(w) {
+  const d = w.document;
+  d.title = "Écho";
+  const st = d.createElement("style"); st.textContent = STYLE_MINI; d.head.append(st);
+  d.body.innerHTML = `<div class="fond"></div><img class="poch" alt=""><div class="radio"><i></i><span></span></div>
+    <div class="titre"></div><div class="artiste"></div>
+    <div class="ligne"><button class="lire" title="Lecture / arrêt"></button><button class="copier" title="Copier « titre – artiste »">Copier</button></div>
+    <div class="plat"></div><div class="aide">Ouvre le morceau sur ta plateforme pour l'ajouter à tes titres</div>`;
+  d.querySelector(".lire").onclick = () => basculerLecture();
+  d.querySelector(".copier").onclick = async (e) => {
+    const t = titres[courant?.id]; if (!t) return;
+    try { await navigator.clipboard.writeText([t.titre, t.artiste].filter(Boolean).join(" – ")); e.target.textContent = "Copié ✓"; setTimeout(() => (e.target.textContent = "Copier"), 1500); } catch {}
+  };
+  w.addEventListener("pagehide", () => { mini = null; });
+  mini = w; miniCle = ""; majMini();
+}
+function majMini() {
+  if (!mini || mini.closed) { mini = null; return; }
+  const d = mini.document, s = courant?.type === "radio" ? toutes().find((x) => x.id === courant.id) : null;
+  const t = s ? titres[s.id] : null, cache = blind.masque();
+  const titre = cache ? "Devine le morceau !" : t?.titre && !t.emission ? t.titre : s?.nom || "Écho";
+  const artiste = cache ? "Blind test" : t?.titre && !t.emission ? t.artiste || "" : t?.titre || s?.slogan || "";
+  const poch = !cache && t?.pochette || s?.logo || "icons/icone-512.png";
+  const cle = [titre, artiste, poch, audio.paused, s?.id].join("|");
+  if (cle === miniCle) return; miniCle = cle;
+  const img = d.querySelector(".poch"), url = new URL(poch, location.href).href;
+  if (img.src !== url) img.src = url;
+  d.querySelector(".fond").style.backgroundImage = `url("${url.replace(/"/g, "%22")}")`;
+  d.querySelector(".radio span").textContent = s ? s.nom : "";
+  d.querySelector(".radio i").style.visibility = audio.paused ? "hidden" : "visible";
+  d.querySelector(".titre").textContent = titre;
+  d.querySelector(".artiste").textContent = artiste;
+  d.querySelector(".lire").innerHTML = audio.paused ? `<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>` : `<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>`;
+  const q = [t?.artiste, t?.titre].filter(Boolean).join(" "), ok = !cache && t?.titre && !t.emission;
+  const plat = d.querySelector(".plat"); plat.classList.toggle("off", !ok);
+  plat.innerHTML = PLATEFORMES.map(([nom, coul, lien]) => `<a href="${echap(lien(q))}" target="_blank" rel="noopener"><b style="background:${coul}"></b>${nom}</a>`).join("");
+  d.title = ok ? `${titre} – ${artiste}` : "Écho";
+}
+setInterval(majMini, 1000);
+audio.addEventListener("play", majMini); audio.addEventListener("pause", majMini);
+async function ouvrirMini() {
+  if (mini && !mini.closed) { mini.focus?.(); return; }
+  try {
+    if ("documentPictureInPicture" in window) {
+      construireMini(await documentPictureInPicture.requestWindow({ width: 340, height: 560 }));
+    } else {
+      const w = open("", "echo-mini", "popup,width=340,height=560");
+      if (w) { w.document.body.innerHTML = ""; construireMini(w); }
+    }
+  } catch { /* fenêtre refusée par le navigateur : tant pis, la radio joue quand même */ }
+}
+// Lancer une radio (clic) ouvre le mini-lecteur ; pas une seconde fois pour la même radio si on l'a fermé
+const jouerRadioOrigine = jouerRadio;
+jouerRadio = function (s, ...reste) {
+  const geste = navigator.userActivation ? navigator.userActivation.isActive : true;
+  if (miniActif && geste && s && (s.id !== miniRadio || (mini && !mini.closed))) { miniRadio = s.id; ouvrirMini(); }
+  return jouerRadioOrigine(s, ...reste);
+};
+function sectionMini() {
+  let sec = $("#section-mini");
+  if (!sec) {
+    sec = document.createElement("section"); sec.className = "carte"; sec.id = "section-mini";
+    ($("#section-reveil") || $("#zone-compte").closest("section")).after(sec);
+    sec.addEventListener("change", (e) => { if (e.target.id === "m-actif") { miniActif = e.target.checked; ecrire("miniLecteur", miniActif); if (!miniActif && mini) mini.close(); } });
+    sec.addEventListener("click", (e) => { if (e.target.closest("[data-mini]")) ouvrirMini(); });
+  }
+  sec.innerHTML = `<h3>Mini-lecteur</h3>
+    <label class="interrupteur"><span><b>Ouvrir au lancement d'une radio</b><small class="doux">Une petite fenêtre au premier plan : pochette, titre, artiste et liens vers Spotify, Deezer, YouTube Music…</small></span>
+      <input type="checkbox" id="m-actif" ${miniActif ? "checked" : ""}><i></i></label>
+    <button class="bouton gris" data-mini style="margin-top:10px">Ouvrir maintenant</button>`;
+}
 
 // ───────────────────────── Boutons et branchements ─────────────────────────
 (function brancher() {
