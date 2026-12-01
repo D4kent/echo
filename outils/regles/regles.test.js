@@ -97,16 +97,17 @@ test("ambiances : rangé et écouté comptent une fois par personne", async () =
   if (s.data().ajouts !== 2 || s.data().ecoutes !== 1) throw new Error(JSON.stringify(s.data()));
   // Deuxième voix du même compte : refusée
   await assertFails(setDoc(el(ami()), { ajouts: 3 }, { merge: true }));
-  await assertFails(runTransaction(ami(), async (tx) => {
-    tx.update(el(ami()), "ajouts", increment(1));
-    tx.set(voteDe(ami(), "u-ami"), { ajout: true }, { merge: true });
+  const dba = ami();
+  await assertFails(runTransaction(dba, async (tx) => {
+    tx.update(el(dba), "ajouts", increment(1));
+    tx.set(voteDe(dba, "u-ami"), { ajout: true }, { merge: true });
   }));
   // Sans fiche de vote, ou de +5 d'un coup : refusé
   await assertFails(setDoc(el(autre()), { ecoutes: 2 }, { merge: true }));
-  await assertFails(runTransaction(compte("u-x", "x@exemple.fr"), async (tx) => {
-    const db = compte("u-x", "x@exemple.fr");
-    tx.update(el(db), "ajouts", increment(5));
-    tx.set(voteDe(db, "u-x"), { ajout: true });
+  const dbx = compte("u-x", "x@exemple.fr");
+  await assertFails(runTransaction(dbx, async (tx) => {
+    tx.update(el(dbx), "ajouts", increment(5));
+    tx.set(voteDe(dbx, "u-x"), { ajout: true });
   }));
   // Lecture publique et requête des suggestions
   const db0 = env.unauthenticatedContext().firestore();
