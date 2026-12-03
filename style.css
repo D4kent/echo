@@ -537,3 +537,7 @@ html.fondu-nuit, html.fondu-nuit body, html.fondu-nuit .tuile, html.fondu-nuit .
 .g-fermer:hover { background: color-mix(in srgb, var(--a1) 30%, transparent); }
 .lecteur.agrandi { opacity: 0; pointer-events: none; transition: opacity .15s; }
 .grand-lecteur .f-pochette { width: min(320px, 70vw, 42vh); }
+
+/* Mode nuit : aussi sur toutes les fenêtres et le grand lecteur */
+html.nuit .panneau, html.nuit .grand-lecteur, html.nuit .carte-blind, html.nuit .menu-ranger, html.nuit .menu-tri, html.nuit .carte-lien { filter: brightness(.68) saturate(.85); }
+html.fondu-nuit .panneau, html.fondu-nuit .grand-lecteur { transition: filter .7s ease !important; }
