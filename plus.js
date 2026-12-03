@@ -281,11 +281,50 @@ async function ouvrirFiche() {
 // Les boutons ne refont rien eux-mêmes : ils « cliquent » sur ceux de la petite barre, qui savent déjà tout faire.
 let grandOuvert = false, grandCle = "", bioArtiste = "";
 const SVG_PARTAGE = `<svg viewBox="0 0 24 24"><path d="M18 8a3 3 0 1 0-2.8-4H15a3 3 0 0 0 .2 1l-6.3 3.2a3 3 0 1 0 0 3.6l6.3 3.2a3 3 0 1 0 .8-1.4l-6.3-3.2a3 3 0 0 0 0-.8l6.3-3.2A3 3 0 0 0 18 8Z"/></svg>`;
+/** Le conteneur du grand lecteur, créé une seule fois. */
+function grandConteneur() {
+  let g = $("#grand");
+  if (!g) {
+    g = document.createElement("div"); g.id = "grand"; g.className = "grand-lecteur"; g.hidden = true;
+    g.setAttribute("role", "dialog"); g.setAttribute("aria-label", "Lecteur");
+    g.innerHTML = `<button class="g-fermer" aria-label="Réduire le lecteur" title="Réduire"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="g-fond"></div><div class="fiche grand" id="g-zone"></div>`;
+    document.body.append(g);
+    g.querySelector(".g-fermer").onclick = reduireGrand;
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && grandOuvert) reduireGrand(); });
+  }
+  return g;
+}
+const DUREE_GRAND = 420, COURBE_GRAND = "cubic-bezier(.2,.9,.25,1)";
+/** Rectangle de la barre de lecture → plein écran : le lecteur « s'agrandit ». */
+function agrandir() {
+  const g = grandConteneur(), barre = $("#lecteur"), r = barre.getBoundingClientRect();
+  g.hidden = false;
+  const fin = g.getBoundingClientRect();
+  const rayon = getComputedStyle(barre).borderRadius || "28px";
+  g.animate([
+    { top: r.top + "px", left: r.left + "px", width: r.width + "px", height: r.height + "px", borderRadius: rayon },
+    { top: fin.top + "px", left: fin.left + "px", width: fin.width + "px", height: fin.height + "px", borderRadius: getComputedStyle(g).borderRadius },
+  ], { duration: DUREE_GRAND, easing: COURBE_GRAND });
+  $("#g-zone").animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 140, easing: "ease-out", fill: "backwards" });
+  barre.classList.add("agrandi");
+}
+/** Plein écran → retour dans la barre de lecture. */
+function reduireGrand() {
+  const g = $("#grand"); if (!g || g.hidden || g._ferme) return;
+  const barre = $("#lecteur"), d = g.getBoundingClientRect(), r = barre.getBoundingClientRect();
+  g._ferme = true; grandOuvert = false;
+  $("#g-zone").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" });
+  const a = g.animate([
+    { top: d.top + "px", left: d.left + "px", width: d.width + "px", height: d.height + "px" },
+    { top: r.top + "px", left: r.left + "px", width: r.width + "px", height: r.height + "px", borderRadius: getComputedStyle(barre).borderRadius || "28px" },
+  ], { duration: 340, easing: "cubic-bezier(.4,0,.2,1)" });
+  a.onfinish = () => { g.hidden = true; g._ferme = false; barre.classList.remove("agrandi"); $("#g-zone").getAnimations().forEach((x) => x.cancel()); };
+}
 function ouvrirGrand() {
-  const zone = $("#fiche");
+  grandConteneur();
+  const zone = $("#g-zone");
   zone.className = "fiche grand";
-  zone.innerHTML = `<div class="g-fond"></div>
-    <img class="f-pochette" id="g-poch" alt="">
+  zone.innerHTML = `<img class="f-pochette" id="g-poch" alt="">
     <div class="g-source" id="g-source"></div>
     <h2 id="g-titre"></h2><div class="f-artiste" id="g-artiste"></div>
     <div class="g-prog" id="g-prog"><span id="g-temps">0:00</span><input type="range" id="g-barre" min="0" max="1000" value="0" aria-label="Position"><span id="g-reste">0:00</span></div>
@@ -305,22 +344,20 @@ function ouvrirGrand() {
     <div id="g-plus"></div>`;
   zone.onclick = (e) => {
     const b = e.target.closest("[data-l]"); if (b) { $("#" + b.dataset.l)?.click(); setTimeout(majGrand, 50); return; }
-    if (e.target.closest("[data-episodes]")) { fermerPanneau($("#panneau-morceau")); ouvrirPodcast(courant.podcast); }
+    if (e.target.closest("[data-episodes]")) { reduireGrand(); ouvrirPodcast(courant.podcast); }
   };
   zone.oninput = (e) => {
     if (e.target.id === "g-barre") { const l = $("#l-barre"); l.value = e.target.value; l.dispatchEvent(new Event("input", { bubbles: true })); }
     if (e.target.id === "g-volume") { const l = $("#l-volume"); l.value = e.target.value; l.dispatchEvent(new Event("input", { bubbles: true })); }
   };
-  $("#panneau-morceau .panneau-entete h2").textContent = courant?.type === "podcast" ? "Épisode en cours" : "En direct";
   grandCle = "";
-  ouvrir("#panneau-morceau");
   grandOuvert = true;
   majGrand();
+  agrandir();
 }
 function majGrand() {
   if (!grandOuvert) return;
-  if ($("#panneau-morceau").hidden) { grandOuvert = false; return; }
-  if (!courant) return;
+  if (!courant) { reduireGrand(); return; }
   const pod = courant.type === "podcast";
   const s = pod ? null : toutes().find((x) => x.id === courant.id);
   const t = pod ? null : titres[courant.id];
@@ -833,7 +870,7 @@ function sectionMini() {
   $("#l-sommeil").before(part);
 
   // Clic sur le lecteur : grand lecteur (radio en cours ou épisode en cours)
-  $("#lecteur").addEventListener("click", (e) => { if (courant && !e.target.closest("button,input,label")) ouvrirGrand(); });
+  $("#lecteur").addEventListener("click", (e) => { if (courant && !e.target.closest("button,input,label") && !grandOuvert) ouvrirGrand(); });
 
   // Blind test : seulement sur l'onglet Radios
   const allerPageOrigine = allerPage;
