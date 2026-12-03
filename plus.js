@@ -245,35 +245,6 @@ async function wikipedia(nom) {
   }
   return null;
 }
-async function ouvrirFiche() {
-  if (courant?.type !== "radio" || blind.masque()) return;
-  const s = toutes().find((x) => x.id === courant.id); const t = titres[courant.id];
-  if (!t?.titre || t.emission) return;
-  const enc = encodeURIComponent, q = `${t.artiste} ${t.titre}`.trim();
-  const zone = $("#fiche");
-  zone.innerHTML = `<img class="f-pochette" src="${echap(t.pochette || s.logo || "icons/icone-192.png")}" alt="">
-    <h2>${echap(t.titre)}</h2><div class="f-artiste">${echap(t.artiste || "")}</div>
-    <div class="f-album doux" id="f-album"></div>
-    <div class="f-liens">
-      <a href="https://www.deezer.com/search/${enc(q)}" target="_blank" rel="noopener">Deezer</a>
-      <a href="https://open.spotify.com/search/${enc(q)}" target="_blank" rel="noopener">Spotify</a>
-      <a href="https://www.youtube.com/results?search_query=${enc(q)}" target="_blank" rel="noopener">YouTube</a>
-      <a href="https://music.apple.com/fr/search?term=${enc(q)}" target="_blank" rel="noopener">Apple Music</a>
-    </div>
-    <h3>${echap(t.artiste || "L'artiste")}</h3><p class="f-bio doux" id="f-bio">Recherche…</p>`;
-  ouvrir("#panneau-morceau");
-  // Album et année (Deezer)
-  jsonp(`https://api.deezer.com/search?q=${enc(`artist:"${t.artiste}" track:"${t.titre}"`)}&limit=1&output=jsonp`).then(async (d) => {
-    const x = d.data?.[0]; if (!x) return;
-    let annee = "";
-    try { annee = ((await jsonp(`https://api.deezer.com/album/${x.album.id}?output=jsonp`)).release_date || "").slice(0, 4); } catch {}
-    const el = $("#f-album"); if (el) el.textContent = [x.album?.title, annee].filter(Boolean).join(" · ");
-  }).catch(() => {});
-  const w = t.artiste ? await wikipedia(t.artiste) : null;
-  const bio = $("#f-bio"); if (!bio) return;
-  if (w) bio.innerHTML = `${echap(w.texte)}${w.lien ? ` <a href="${echap(w.lien)}" target="_blank" rel="noopener">Wikipédia</a>` : ""}`;
-  else bio.innerHTML = `Pas de biographie trouvée. <a href="https://www.last.fm/fr/music/${enc(t.artiste || "")}" target="_blank" rel="noopener">Voir sur Last.fm</a>`;
-}
 
 // ───────────────────────── Grand lecteur (clic sur la barre de lecture) ─────────────────────────
 // Radio : grande pochette, titre, artiste, liens vers les plateformes et l'artiste en quelques lignes.
