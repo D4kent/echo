@@ -12,7 +12,16 @@ function appliquerNuit() {
   document.documentElement.classList.toggle("nuit", nuit);
   const b = $("#bouton-nuit"); if (b) { b.classList.toggle("actif", nuit); b.title = nuit ? "Quitter le mode nuit" : "Mode nuit"; }
 }
-function basculerNuit() { nuit = !nuit; ecrire("nuit", nuit); appliquerNuit(); }
+function basculerNuit() {
+  nuit = !nuit; ecrire("nuit", nuit);
+  // Fondu : le navigateur photographie la page avant, applique le changement, puis passe de l'une à l'autre
+  const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (document.startViewTransition && !reduit) { document.startViewTransition(appliquerNuit); return; }
+  // Navigateurs sans transition de vue (Firefox) : les couleurs et l'assombrissement glissent en 0,7 s
+  const html = document.documentElement;
+  html.classList.add("fondu-nuit"); appliquerNuit();
+  clearTimeout(basculerNuit.fin); basculerNuit.fin = setTimeout(() => html.classList.remove("fondu-nuit"), 800);
+}
 
 // ───────────────────────── Partage (liens web Écho) ─────────────────────────
 function lienRadio(s) {
