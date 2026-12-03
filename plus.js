@@ -275,6 +275,102 @@ async function ouvrirFiche() {
   else bio.innerHTML = `Pas de biographie trouvée. <a href="https://www.last.fm/fr/music/${enc(t.artiste || "")}" target="_blank" rel="noopener">Voir sur Last.fm</a>`;
 }
 
+// ───────────────────────── Grand lecteur (clic sur la barre de lecture) ─────────────────────────
+// Radio : grande pochette, titre, artiste, liens vers les plateformes et l'artiste en quelques lignes.
+// Podcast : l'épisode en cours, avec sa barre de progression, -15 / +30, vitesse et son résumé.
+// Les boutons ne refont rien eux-mêmes : ils « cliquent » sur ceux de la petite barre, qui savent déjà tout faire.
+let grandOuvert = false, grandCle = "", bioArtiste = "";
+const SVG_PARTAGE = `<svg viewBox="0 0 24 24"><path d="M18 8a3 3 0 1 0-2.8-4H15a3 3 0 0 0 .2 1l-6.3 3.2a3 3 0 1 0 0 3.6l6.3 3.2a3 3 0 1 0 .8-1.4l-6.3-3.2a3 3 0 0 0 0-.8l6.3-3.2A3 3 0 0 0 18 8Z"/></svg>`;
+function ouvrirGrand() {
+  const zone = $("#fiche");
+  zone.className = "fiche grand";
+  zone.innerHTML = `<div class="g-fond"></div>
+    <img class="f-pochette" id="g-poch" alt="">
+    <div class="g-source" id="g-source"></div>
+    <h2 id="g-titre"></h2><div class="f-artiste" id="g-artiste"></div>
+    <div class="g-prog" id="g-prog"><span id="g-temps">0:00</span><input type="range" id="g-barre" min="0" max="1000" value="0" aria-label="Position"><span id="g-reste">0:00</span></div>
+    <div class="g-commandes">
+      <button class="g-petit" data-l="l-moins15" id="g-moins15">−15</button>
+      <button class="lire" data-l="l-lire" id="g-lire" aria-label="Lecture / pause"></button>
+      <button class="g-petit" data-l="l-plus30" id="g-plus30">+30</button>
+    </div>
+    <div class="g-outils">
+      <button class="g-petit" data-l="l-vitesse" id="g-vitesse"></button>
+      <button class="g-petit" data-l="l-sommeil" id="g-sommeil"></button>
+      <button class="g-petit" data-l="l-direct" id="g-direct">Direct</button>
+      <button class="g-petit g-icone" data-l="l-partage" aria-label="Partager" title="Partager">${SVG_PARTAGE}</button>
+      <label class="g-volume"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4V9Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Z"/></svg><input type="range" id="g-volume" min="0" max="100" aria-label="Volume"></label>
+    </div>
+    <div class="f-liens" id="g-liens"></div>
+    <div id="g-plus"></div>`;
+  zone.onclick = (e) => {
+    const b = e.target.closest("[data-l]"); if (b) { $("#" + b.dataset.l)?.click(); setTimeout(majGrand, 50); return; }
+    if (e.target.closest("[data-episodes]")) { fermerPanneau($("#panneau-morceau")); ouvrirPodcast(courant.podcast); }
+  };
+  zone.oninput = (e) => {
+    if (e.target.id === "g-barre") { const l = $("#l-barre"); l.value = e.target.value; l.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (e.target.id === "g-volume") { const l = $("#l-volume"); l.value = e.target.value; l.dispatchEvent(new Event("input", { bubbles: true })); }
+  };
+  $("#panneau-morceau .panneau-entete h2").textContent = courant?.type === "podcast" ? "Épisode en cours" : "En direct";
+  grandCle = "";
+  ouvrir("#panneau-morceau");
+  grandOuvert = true;
+  majGrand();
+}
+function majGrand() {
+  if (!grandOuvert) return;
+  if ($("#panneau-morceau").hidden) { grandOuvert = false; return; }
+  if (!courant) return;
+  const pod = courant.type === "podcast";
+  const s = pod ? null : toutes().find((x) => x.id === courant.id);
+  const t = pod ? null : titres[courant.id];
+  const cache = blind.masque(), morceau = !pod && !cache && t?.titre && !t.emission;
+  const titre = pod ? courant.episode.titre : cache ? "Devine le morceau !" : morceau ? t.titre : t?.titre || s?.nom || "";
+  const artiste = pod ? courant.podcast.titre : cache ? "Blind test" : morceau ? t.artiste || "" : s?.slogan || "";
+  const poch = pod ? courant.episode.image || courant.podcast.image : !cache && t?.pochette || s?.logo;
+  const cle = [courant.type, courant.id || courant.episode?.audio, titre, artiste, poch].join("|");
+  if (cle !== grandCle) {
+    grandCle = cle;
+    const img = $("#g-poch"); if (img && poch && img.getAttribute("src") !== poch) img.src = poch;
+    $(".g-fond").style.backgroundImage = poch ? `url("${String(poch).replace(/"/g, "%22")}")` : "";
+    $("#g-source").innerHTML = pod ? "Podcast" : `<i class="g-point"></i>${echap(s?.nom || "")}`;
+    $("#g-titre").textContent = titre; $("#g-artiste").textContent = artiste;
+    const q = morceau ? `${t.artiste} ${t.titre}`.trim() : "";
+    const enc = encodeURIComponent;
+    $("#g-liens").innerHTML = morceau ? `
+      <a href="https://open.spotify.com/search/${enc(q)}" target="_blank" rel="noopener">Spotify</a>
+      <a href="https://www.deezer.com/search/${enc(q)}" target="_blank" rel="noopener">Deezer</a>
+      <a href="https://music.youtube.com/search?q=${enc(q)}" target="_blank" rel="noopener">YouTube Music</a>
+      <a href="https://music.apple.com/fr/search?term=${enc(q)}" target="_blank" rel="noopener">Apple Music</a>` : "";
+    const plus = $("#g-plus");
+    if (pod) {
+      const e = courant.episode;
+      const date = e.date ? new Date(e.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
+      plus.innerHTML = `${date || e.duree ? `<p class="doux g-date">${echap([date, e.duree].filter(Boolean).join(" · "))}</p>` : ""}
+        ${e.resume ? `<h3>À propos de l'épisode</h3><p class="f-bio doux">${echap(e.resume)}</p>` : ""}
+        <button class="bouton gris g-episodes" data-episodes>Tous les épisodes</button>`;
+    } else if (morceau && t.artiste) {
+      plus.innerHTML = `<h3>${echap(t.artiste)}</h3><p class="f-bio doux" id="g-bio">Recherche…</p>`;
+      const nom = t.artiste;
+      wikipedia(nom).then((w) => {
+        const bio = $("#g-bio"); if (!bio || $("#g-artiste").textContent !== nom) return;
+        bio.innerHTML = w ? `${echap(w.texte)}${w.lien ? ` <a href="${echap(w.lien)}" target="_blank" rel="noopener">Wikipédia</a>` : ""}` : "Pas de biographie trouvée.";
+      });
+    } else plus.innerHTML = "";
+  }
+  // Commandes : même état que la petite barre
+  const copie = (id, gid) => { const l = $("#" + id), g = $("#" + gid); if (!l || !g) return; g.hidden = l.hidden; if (gid !== "g-lire") g.textContent = l.textContent; };
+  copie("l-moins15", "g-moins15"); copie("l-plus30", "g-plus30"); copie("l-vitesse", "g-vitesse"); copie("l-sommeil", "g-sommeil"); copie("l-direct", "g-direct");
+  $("#g-lire").className = $("#l-lire").className;
+  $("#g-prog").hidden = $("#l-progression").hidden;
+  if (document.activeElement?.id !== "g-barre") $("#g-barre").value = $("#l-barre").value;
+  $("#g-temps").textContent = $("#l-temps").textContent; $("#g-reste").textContent = $("#l-reste").textContent;
+  if (document.activeElement?.id !== "g-volume") $("#g-volume").value = $("#l-volume").value;
+  $(".g-point")?.classList.toggle("eteint", audio.paused);
+}
+setInterval(majGrand, 500);
+audio.addEventListener("play", majGrand); audio.addEventListener("pause", majGrand);
+
 // ───────────────────────── Blind test ─────────────────────────
 /** Comparaison de ce qui a été dit avec la réponse, y compris « à l'oreille » (comme l'appli Android). */
 const Comparaison = (() => {
@@ -736,8 +832,8 @@ function sectionMini() {
   };
   $("#l-sommeil").before(part);
 
-  // Clic sur le lecteur (radio) : fiche du morceau
-  $("#lecteur").addEventListener("click", (e) => { if (courant?.type === "radio" && !e.target.closest("button,input,label")) ouvrirFiche(); });
+  // Clic sur le lecteur : grand lecteur (radio en cours ou épisode en cours)
+  $("#lecteur").addEventListener("click", (e) => { if (courant && !e.target.closest("button,input,label")) ouvrirGrand(); });
 
   // Blind test : seulement sur l'onglet Radios
   const allerPageOrigine = allerPage;

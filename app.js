@@ -1151,7 +1151,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") { const l 
 $("#voile").addEventListener("click", () => { const l = [...document.querySelectorAll(".panneau.fenetre:not([hidden]):not(.sortie)")]; if (l.length) fermerPanneau(l[l.length - 1]); });
 $("#bouton-recherche").addEventListener("click", ouvrirRecherche);
 $("#bouton-options").addEventListener("click", () => { afficherOptions(); afficherCompte(); ouvrir("#panneau-options"); });
-$("#lecteur").addEventListener("click", (e) => { if (courant?.type === "podcast" && !e.target.closest("button,input,label")) ouvrirPodcast(courant.podcast); });
+// Clic sur le lecteur : grand lecteur (radio ou épisode en cours), géré dans plus.js
 
 // ───────────────────────── Bulles de présentation ─────────────────────────
 const BULLES = [

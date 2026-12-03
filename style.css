@@ -500,3 +500,28 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .7s; animation-timing-function: ease-in-out; }
 html.fondu-nuit, html.fondu-nuit body, html.fondu-nuit .tuile, html.fondu-nuit .lecteur, html.fondu-nuit .halos, html.fondu-nuit .carte {
   transition: background-color .7s ease, color .7s ease, filter .7s ease !important; }
+
+/* ───── Grand lecteur (clic sur la barre de lecture) ───── */
+.fiche.grand { position: relative; isolation: isolate; }
+.g-fond { position: absolute; inset: -40px -40px auto; height: 520px; z-index: -1; background-size: cover; background-position: center;
+  filter: blur(60px) saturate(1.4); opacity: .45; mask-image: linear-gradient(#000 40%, transparent); -webkit-mask-image: linear-gradient(#000 40%, transparent); transition: background-image .4s; }
+.g-source { margin-top: 18px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--doux); display: flex; justify-content: center; align-items: center; gap: 7px; }
+.g-point { width: 8px; height: 8px; border-radius: 50%; background: var(--a1); box-shadow: 0 0 10px var(--a1); }
+.g-point.eteint { opacity: .3; box-shadow: none; }
+.fiche.grand h2 { margin-top: 6px; }
+.g-prog { display: flex; align-items: center; gap: 10px; margin: 18px auto 0; max-width: 460px; font-size: 13px; color: var(--doux); font-variant-numeric: tabular-nums; }
+.g-prog input { flex: 1; accent-color: var(--a1); }
+.g-prog[hidden] { display: none; }
+.g-commandes { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 18px; }
+.g-commandes .lire { width: 72px; height: 72px; }
+.g-petit { min-width: 46px; height: 42px; padding: 0 14px; border-radius: 21px; background: color-mix(in srgb, var(--texte) 10%, transparent); color: var(--texte); font-weight: 800; font-size: 14px; }
+.g-petit:hover { background: color-mix(in srgb, var(--a1) 28%, transparent); }
+.g-petit[hidden] { display: none; }
+.g-icone { display: grid; place-items: center; padding: 0; width: 42px; min-width: 42px; }
+.g-icone svg { width: 18px; height: 18px; fill: var(--texte); }
+.g-outils { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 16px; }
+.g-volume { display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 14px; border-radius: 21px; background: color-mix(in srgb, var(--texte) 10%, transparent); }
+.g-volume svg { width: 18px; height: 18px; fill: var(--texte); }
+.g-volume input { width: 110px; accent-color: var(--a1); }
+.g-date { margin-top: 18px; text-align: center; }
+.g-episodes { display: block; margin: 18px auto 0; }
