@@ -82,7 +82,7 @@ body.voiture .tuile .retirer, body.voiture .tuile .etat { display: none !importa
 /* Lecteur */
 .lecteur { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; width: min(1100px, calc(100% - 40px));
   display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 28px;
-  background: color-mix(in srgb, var(--teinte, var(--carte)) 92%, transparent); backdrop-filter: blur(16px);
+  background: color-mix(in srgb, var(--teinte, var(--carte)) 97%, var(--fond));
   box-shadow: 0 14px 40px rgba(0,0,0,.45); transition: background .6s; animation: monte .5s cubic-bezier(.3,1.3,.5,1); }
 .lecteur.podcast { outline: 1.5px solid var(--a1); }
 @keyframes monte { from { transform: translate(-50%, 120%); } }
@@ -253,7 +253,7 @@ html { background-color: var(--fond); } body { background: transparent; }
 .interrupteur input:checked + i::after { transform: translateX(20px); }
 
 /* Recherche et liste des épisodes : fenêtres au centre de l'écran, bords arrondis */
-.voile { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.5); backdrop-filter: blur(6px); animation: voile .3s ease; }
+.voile { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.6); animation: voile .3s ease; }
 @keyframes voile { from { opacity: 0; } }
 .panneau.fenetre { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: min(920px, calc(100vw - 48px)); height: min(820px, calc(100vh - 140px)); margin-top: -40px;
@@ -327,13 +327,11 @@ html.clair .halos i { opacity: .35; }
 /* Épisodes et options : 78 % d'opacité, le fond flouté transparaît légèrement */
 #panneau-podcast { background:
   radial-gradient(120% 70% at 50% -10%, color-mix(in srgb, var(--pod-fond, var(--a1)) 30%, transparent), transparent 75%),
-  linear-gradient(180deg, color-mix(in srgb, color-mix(in srgb, var(--pod-fond, var(--a1)) 16%, var(--fond)) 78%, transparent),
-                          color-mix(in srgb, color-mix(in srgb, var(--pod-fond, var(--a1)) 8%, var(--fond)) 78%, transparent));
-  backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); }
+  linear-gradient(180deg, color-mix(in srgb, color-mix(in srgb, var(--pod-fond, var(--a1)) 16%, var(--fond)) 96%, transparent),
+                          color-mix(in srgb, color-mix(in srgb, var(--pod-fond, var(--a1)) 8%, var(--fond)) 96%, transparent)); }
 #panneau-options { background:
   radial-gradient(700px 300px at 50% -10%, color-mix(in srgb, var(--a1) 18%, transparent), transparent 70%),
-  color-mix(in srgb, var(--fond) 78%, transparent);
-  backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); }
+  color-mix(in srgb, var(--fond) 95%, transparent); }
 
 /* Bouton retour / fermer : pictogramme net au lieu de la flèche en texte */
 .retour { display: grid; place-items: center; padding: 0; border: 0; cursor: pointer; color: var(--texte);
@@ -382,7 +380,9 @@ html.clair .halos i { opacity: .35; }
 
 /* ───── Mode nuit (lune) : tout plus sombre, vignettes comprises ───── */
 html.nuit { --fond: #000 !important; --carte: #0C0B0D !important; --texte: #CFC6CC !important; --doux: #7D747A !important; }
-html.nuit .tuile, html.nuit .lecteur, html.nuit .halos { filter: brightness(.62) saturate(.8); }
+html.nuit .tuile, html.nuit .lecteur { filter: brightness(.62) saturate(.8); }
+/* Halos en mouvement : simple transparence (un filtre sur un calque animé recalcule tout à chaque image) */
+html.nuit .halos { opacity: .35; }
 html.nuit .tuile:hover { filter: brightness(.8) saturate(.85); }
 #bouton-nuit.actif { background: var(--degrade); }
 #bouton-nuit.actif svg { fill: #fff; }
@@ -539,5 +539,6 @@ html.fondu-nuit, html.fondu-nuit body, html.fondu-nuit .tuile, html.fondu-nuit .
 .grand-lecteur .f-pochette { width: min(320px, 70vw, 42vh); }
 
 /* Mode nuit : aussi sur toutes les fenêtres et le grand lecteur */
-html.nuit .panneau, html.nuit .grand-lecteur, html.nuit .carte-blind, html.nuit .menu-ranger, html.nuit .menu-tri, html.nuit .carte-lien { filter: brightness(.68) saturate(.85); }
-html.fondu-nuit .panneau, html.fondu-nuit .grand-lecteur { transition: filter .7s ease !important; }
+/* Fenêtres en mode nuit : couleurs assombries (sans filtre, plus léger) */
+html.nuit .panneau, html.nuit .carte-blind, html.nuit .menu-ranger, html.nuit .menu-tri, html.nuit .carte-lien { --a1: color-mix(in srgb, #FF2D8A 55%, #000); --a2: color-mix(in srgb, #FF9A2E 55%, #000); }
+html.nuit .panneau img { filter: brightness(.7); }

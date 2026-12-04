@@ -246,139 +246,6 @@ async function wikipedia(nom) {
   return null;
 }
 
-// ───────────────────────── Grand lecteur (clic sur la barre de lecture) ─────────────────────────
-// Radio : grande pochette, titre, artiste, liens vers les plateformes et l'artiste en quelques lignes.
-// Podcast : l'épisode en cours, avec sa barre de progression, -15 / +30, vitesse et son résumé.
-// Les boutons ne refont rien eux-mêmes : ils « cliquent » sur ceux de la petite barre, qui savent déjà tout faire.
-let grandOuvert = false, grandCle = "", bioArtiste = "";
-const SVG_PARTAGE = `<svg viewBox="0 0 24 24"><path d="M18 8a3 3 0 1 0-2.8-4H15a3 3 0 0 0 .2 1l-6.3 3.2a3 3 0 1 0 0 3.6l6.3 3.2a3 3 0 1 0 .8-1.4l-6.3-3.2a3 3 0 0 0 0-.8l6.3-3.2A3 3 0 0 0 18 8Z"/></svg>`;
-/** Le conteneur du grand lecteur, créé une seule fois. */
-function grandConteneur() {
-  let g = $("#grand");
-  if (!g) {
-    g = document.createElement("div"); g.id = "grand"; g.className = "grand-lecteur"; g.hidden = true;
-    g.setAttribute("role", "dialog"); g.setAttribute("aria-label", "Lecteur");
-    g.innerHTML = `<button class="g-fermer" aria-label="Réduire le lecteur" title="Réduire"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="g-fond"></div><div class="fiche grand" id="g-zone"></div>`;
-    document.body.append(g);
-    g.querySelector(".g-fermer").onclick = reduireGrand;
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && grandOuvert) reduireGrand(); });
-  }
-  return g;
-}
-const DUREE_GRAND = 420, COURBE_GRAND = "cubic-bezier(.2,.9,.25,1)";
-/** Rectangle de la barre de lecture → plein écran : le lecteur « s'agrandit ». */
-function agrandir() {
-  const g = grandConteneur(), barre = $("#lecteur"), r = barre.getBoundingClientRect();
-  g.hidden = false;
-  const fin = g.getBoundingClientRect();
-  const rayon = getComputedStyle(barre).borderRadius || "28px";
-  g.animate([
-    { top: r.top + "px", left: r.left + "px", width: r.width + "px", height: r.height + "px", borderRadius: rayon },
-    { top: fin.top + "px", left: fin.left + "px", width: fin.width + "px", height: fin.height + "px", borderRadius: getComputedStyle(g).borderRadius },
-  ], { duration: DUREE_GRAND, easing: COURBE_GRAND });
-  $("#g-zone").animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 140, easing: "ease-out", fill: "backwards" });
-  barre.classList.add("agrandi");
-}
-/** Plein écran → retour dans la barre de lecture. */
-function reduireGrand() {
-  const g = $("#grand"); if (!g || g.hidden || g._ferme) return;
-  const barre = $("#lecteur"), d = g.getBoundingClientRect(), r = barre.getBoundingClientRect();
-  g._ferme = true; grandOuvert = false;
-  $("#g-zone").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" });
-  const a = g.animate([
-    { top: d.top + "px", left: d.left + "px", width: d.width + "px", height: d.height + "px" },
-    { top: r.top + "px", left: r.left + "px", width: r.width + "px", height: r.height + "px", borderRadius: getComputedStyle(barre).borderRadius || "28px" },
-  ], { duration: 340, easing: "cubic-bezier(.4,0,.2,1)" });
-  a.onfinish = () => { g.hidden = true; g._ferme = false; barre.classList.remove("agrandi"); $("#g-zone").getAnimations().forEach((x) => x.cancel()); };
-}
-function ouvrirGrand() {
-  grandConteneur();
-  const zone = $("#g-zone");
-  zone.className = "fiche grand";
-  zone.innerHTML = `<img class="f-pochette" id="g-poch" alt="">
-    <div class="g-source" id="g-source"></div>
-    <h2 id="g-titre"></h2><div class="f-artiste" id="g-artiste"></div>
-    <div class="g-prog" id="g-prog"><span id="g-temps">0:00</span><input type="range" id="g-barre" min="0" max="1000" value="0" aria-label="Position"><span id="g-reste">0:00</span></div>
-    <div class="g-commandes">
-      <button class="g-petit" data-l="l-moins15" id="g-moins15">−15</button>
-      <button class="lire" data-l="l-lire" id="g-lire" aria-label="Lecture / pause"></button>
-      <button class="g-petit" data-l="l-plus30" id="g-plus30">+30</button>
-    </div>
-    <div class="g-outils">
-      <button class="g-petit" data-l="l-vitesse" id="g-vitesse"></button>
-      <button class="g-petit" data-l="l-sommeil" id="g-sommeil"></button>
-      <button class="g-petit" data-l="l-direct" id="g-direct">Direct</button>
-      <button class="g-petit g-icone" data-l="l-partage" aria-label="Partager" title="Partager">${SVG_PARTAGE}</button>
-      <label class="g-volume"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4V9Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Z"/></svg><input type="range" id="g-volume" min="0" max="100" aria-label="Volume"></label>
-    </div>
-    <div class="f-liens" id="g-liens"></div>
-    <div id="g-plus"></div>`;
-  zone.onclick = (e) => {
-    const b = e.target.closest("[data-l]"); if (b) { $("#" + b.dataset.l)?.click(); setTimeout(majGrand, 50); return; }
-    if (e.target.closest("[data-episodes]")) { reduireGrand(); ouvrirPodcast(courant.podcast); }
-  };
-  zone.oninput = (e) => {
-    if (e.target.id === "g-barre") { const l = $("#l-barre"); l.value = e.target.value; l.dispatchEvent(new Event("input", { bubbles: true })); }
-    if (e.target.id === "g-volume") { const l = $("#l-volume"); l.value = e.target.value; l.dispatchEvent(new Event("input", { bubbles: true })); }
-  };
-  grandCle = "";
-  grandOuvert = true;
-  majGrand();
-  agrandir();
-}
-function majGrand() {
-  if (!grandOuvert) return;
-  if (!courant) { reduireGrand(); return; }
-  const pod = courant.type === "podcast";
-  const s = pod ? null : toutes().find((x) => x.id === courant.id);
-  const t = pod ? null : titres[courant.id];
-  const cache = blind.masque(), morceau = !pod && !cache && t?.titre && !t.emission;
-  const titre = pod ? courant.episode.titre : cache ? "Devine le morceau !" : morceau ? t.titre : t?.titre || s?.nom || "";
-  const artiste = pod ? courant.podcast.titre : cache ? "Blind test" : morceau ? t.artiste || "" : s?.slogan || "";
-  const poch = pod ? courant.episode.image || courant.podcast.image : !cache && t?.pochette || s?.logo;
-  const cle = [courant.type, courant.id || courant.episode?.audio, titre, artiste, poch].join("|");
-  if (cle !== grandCle) {
-    grandCle = cle;
-    const img = $("#g-poch"); if (img && poch && img.getAttribute("src") !== poch) img.src = poch;
-    $(".g-fond").style.backgroundImage = poch ? `url("${String(poch).replace(/"/g, "%22")}")` : "";
-    $("#g-source").innerHTML = pod ? "Podcast" : `<i class="g-point"></i>${echap(s?.nom || "")}`;
-    $("#g-titre").textContent = titre; $("#g-artiste").textContent = artiste;
-    const q = morceau ? `${t.artiste} ${t.titre}`.trim() : "";
-    const enc = encodeURIComponent;
-    $("#g-liens").innerHTML = morceau ? `
-      <a href="https://open.spotify.com/search/${enc(q)}" target="_blank" rel="noopener">Spotify</a>
-      <a href="https://www.deezer.com/search/${enc(q)}" target="_blank" rel="noopener">Deezer</a>
-      <a href="https://music.youtube.com/search?q=${enc(q)}" target="_blank" rel="noopener">YouTube Music</a>
-      <a href="https://music.apple.com/fr/search?term=${enc(q)}" target="_blank" rel="noopener">Apple Music</a>` : "";
-    const plus = $("#g-plus");
-    if (pod) {
-      const e = courant.episode;
-      const date = e.date ? new Date(e.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
-      plus.innerHTML = `${date || e.duree ? `<p class="doux g-date">${echap([date, e.duree].filter(Boolean).join(" · "))}</p>` : ""}
-        ${e.resume ? `<h3>À propos de l'épisode</h3><p class="f-bio doux">${echap(e.resume)}</p>` : ""}
-        <button class="bouton gris g-episodes" data-episodes>Tous les épisodes</button>`;
-    } else if (morceau && t.artiste) {
-      plus.innerHTML = `<h3>${echap(t.artiste)}</h3><p class="f-bio doux" id="g-bio">Recherche…</p>`;
-      const nom = t.artiste;
-      wikipedia(nom).then((w) => {
-        const bio = $("#g-bio"); if (!bio || $("#g-artiste").textContent !== nom) return;
-        bio.innerHTML = w ? `${echap(w.texte)}${w.lien ? ` <a href="${echap(w.lien)}" target="_blank" rel="noopener">Wikipédia</a>` : ""}` : "Pas de biographie trouvée.";
-      });
-    } else plus.innerHTML = "";
-  }
-  // Commandes : même état que la petite barre
-  const copie = (id, gid) => { const l = $("#" + id), g = $("#" + gid); if (!l || !g) return; g.hidden = l.hidden; if (gid !== "g-lire") g.textContent = l.textContent; };
-  copie("l-moins15", "g-moins15"); copie("l-plus30", "g-plus30"); copie("l-vitesse", "g-vitesse"); copie("l-sommeil", "g-sommeil"); copie("l-direct", "g-direct");
-  $("#g-lire").className = $("#l-lire").className;
-  $("#g-prog").hidden = $("#l-progression").hidden;
-  if (document.activeElement?.id !== "g-barre") $("#g-barre").value = $("#l-barre").value;
-  $("#g-temps").textContent = $("#l-temps").textContent; $("#g-reste").textContent = $("#l-reste").textContent;
-  if (document.activeElement?.id !== "g-volume") $("#g-volume").value = $("#l-volume").value;
-  $(".g-point")?.classList.toggle("eteint", audio.paused);
-}
-setInterval(majGrand, 500);
-audio.addEventListener("play", majGrand); audio.addEventListener("pause", majGrand);
-
 // ───────────────────────── Blind test ─────────────────────────
 /** Comparaison de ce qui a été dit avec la réponse, y compris « à l'oreille » (comme l'appli Android). */
 const Comparaison = (() => {
@@ -516,7 +383,7 @@ const blind = (() => {
     if (!Reco) return;
     phase = "ecoute"; debut = Date.now(); ecoute = true;
     volumeAvant = audio.volume; audio.volume = Math.min(audio.volume, 0.3);
-    rendre(); cacher(); lancer();
+    rendre(); cacher(); lancer(); animerBarres();
     clearTimeout(minuterieFin); minuterieFin = setTimeout(finir, DUREE);
   }
   function lancer() {
@@ -565,9 +432,12 @@ const blind = (() => {
   }
   // Barres du micro : le volume de la voix, jamais les mots (pas de triche)
   const donnees = new Uint8Array(256);
-  (function animer() {
+  // Animation des barres : tourne seulement pendant l'écoute (sinon aucune image calculée)
+  let animEnCours = false;
+  function animerBarres() { if (!animEnCours) { animEnCours = true; requestAnimationFrame(animer); } }
+  function animer() {
+    if (phase !== "ecoute" || !analyseur) { animEnCours = false; return; }
     requestAnimationFrame(animer);
-    if (phase !== "ecoute" || !analyseur) return;
     analyseur.getByteTimeDomainData(donnees);
     let s = 0; for (const v of donnees) s += (v - 128) ** 2;
     const niveau = Math.min(1, Math.sqrt(s / donnees.length) / 30);
@@ -575,7 +445,7 @@ const blind = (() => {
       const forme = 0.35 + 0.65 * Math.abs(Math.sin(i * 1.7 + 0.6));
       b.style.height = (3 + 15 * niveau * forme) + "px"; b.classList.toggle("fort", niveau > 0.08);
     });
-  })();
+  }
   function activer(oui) {
     actif = oui;
     $("#bouton-blind")?.classList.toggle("actif", oui);
@@ -704,116 +574,8 @@ function sectionReveil() {
     <p class="doux">Pour un vrai réveil, même téléphone éteint : l'appli Écho pour Android.</p>`;
 }
 const afficherOptionsOrigine = afficherOptions;
-afficherOptions = function () { afficherOptionsOrigine(); sectionReveil(); sectionMini(); };
+afficherOptions = function () { afficherOptionsOrigine(); sectionReveil(); };
 if (reveil.actif) garderEveille(true);
-
-// ───────────────────────── Mini-lecteur flottant (version bureau) ─────────────────────────
-// Au lancement d'une radio, une petite fenêtre toujours au premier plan montre la pochette, le titre,
-// l'artiste et des raccourcis pour retrouver le morceau sur les plateformes.
-// Chrome / Edge : « Document Picture-in-Picture » (fenêtre qui reste au-dessus des autres) ;
-// ailleurs : une petite fenêtre classique.
-let miniActif = lire("miniLecteur", true);
-let mini = null, miniRadio = null, miniCle = "";
-const PLATEFORMES = [
-  ["Spotify", "#1DB954", (q) => `https://open.spotify.com/search/${encodeURIComponent(q)}`],
-  ["Deezer", "#A238FF", (q) => `https://www.deezer.com/search/${encodeURIComponent(q)}`],
-  ["YouTube Music", "#FF0033", (q) => `https://music.youtube.com/search?q=${encodeURIComponent(q)}`],
-  ["Apple Music", "#FA2D48", (q) => `https://music.apple.com/fr/search?term=${encodeURIComponent(q)}`],
-  ["Amazon Music", "#25D1DA", (q) => `https://music.amazon.fr/search/${encodeURIComponent(q)}`],
-  ["Qobuz", "#4A90E2", (q) => `https://www.qobuz.com/fr-fr/search?q=${encodeURIComponent(q)}`],
-];
-const STYLE_MINI = `
-*{box-sizing:border-box;margin:0}
-body{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#0F0B10;color:#fff;height:100vh;overflow:hidden;
-  display:flex;flex-direction:column;align-items:center;padding:16px;gap:10px;user-select:none}
-.fond{position:fixed;inset:-40px;background-size:cover;background-position:center;filter:blur(40px) brightness(.45) saturate(1.3);z-index:-1;transition:background-image .4s}
-.poch{width:min(62vw,62vh,260px);aspect-ratio:1;border-radius:22px;object-fit:cover;background:#fff;box-shadow:0 18px 50px rgba(0,0,0,.55);transition:opacity .3s}
-.radio{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7;display:flex;align-items:center;gap:6px}
-.radio i{width:7px;height:7px;border-radius:50%;background:#FF2D8A;box-shadow:0 0 8px #FF2D8A}
-.titre{font-size:20px;font-weight:900;text-align:center;line-height:1.2;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.artiste{font-size:15px;font-weight:600;color:#FFB36B;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ligne{display:flex;gap:8px;align-items:center}
-.lire{width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(120deg,#FF2D8A,#FF9A2E);display:grid;place-items:center}
-.lire svg{width:20px;height:20px;fill:#fff}
-.copier{border:0;cursor:pointer;background:rgba(255,255,255,.12);color:#fff;border-radius:16px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700}
-.plat{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:auto}
-.plat a{display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:15px;background:rgba(255,255,255,.1);color:#fff;text-decoration:none;font-size:12.5px;font-weight:700;transition:background .15s}
-.plat a:hover{background:rgba(255,255,255,.2)}
-.plat a b{width:9px;height:9px;border-radius:50%}
-.plat.off{opacity:.35;pointer-events:none}
-.aide{font-size:11px;opacity:.55;text-align:center}
-`;
-function construireMini(w) {
-  const d = w.document;
-  d.title = "Écho";
-  const st = d.createElement("style"); st.textContent = STYLE_MINI; d.head.append(st);
-  d.body.innerHTML = `<div class="fond"></div><img class="poch" alt=""><div class="radio"><i></i><span></span></div>
-    <div class="titre"></div><div class="artiste"></div>
-    <div class="ligne"><button class="lire" title="Lecture / arrêt"></button><button class="copier" title="Copier « titre – artiste »">Copier</button></div>
-    <div class="plat"></div><div class="aide">Ouvre le morceau sur ta plateforme pour l'ajouter à tes titres</div>`;
-  d.querySelector(".lire").onclick = () => basculerLecture();
-  d.querySelector(".copier").onclick = async (e) => {
-    const t = titres[courant?.id]; if (!t) return;
-    try { await navigator.clipboard.writeText([t.titre, t.artiste].filter(Boolean).join(" – ")); e.target.textContent = "Copié ✓"; setTimeout(() => (e.target.textContent = "Copier"), 1500); } catch {}
-  };
-  w.addEventListener("pagehide", () => { mini = null; });
-  mini = w; miniCle = ""; majMini();
-}
-function majMini() {
-  if (!mini || mini.closed) { mini = null; return; }
-  const d = mini.document, s = courant?.type === "radio" ? toutes().find((x) => x.id === courant.id) : null;
-  const t = s ? titres[s.id] : null, cache = blind.masque();
-  const titre = cache ? "Devine le morceau !" : t?.titre && !t.emission ? t.titre : s?.nom || "Écho";
-  const artiste = cache ? "Blind test" : t?.titre && !t.emission ? t.artiste || "" : t?.titre || s?.slogan || "";
-  const poch = !cache && t?.pochette || s?.logo || "icons/icone-512.png";
-  const cle = [titre, artiste, poch, audio.paused, s?.id].join("|");
-  if (cle === miniCle) return; miniCle = cle;
-  const img = d.querySelector(".poch"), url = new URL(poch, location.href).href;
-  if (img.src !== url) img.src = url;
-  d.querySelector(".fond").style.backgroundImage = `url("${url.replace(/"/g, "%22")}")`;
-  d.querySelector(".radio span").textContent = s ? s.nom : "";
-  d.querySelector(".radio i").style.visibility = audio.paused ? "hidden" : "visible";
-  d.querySelector(".titre").textContent = titre;
-  d.querySelector(".artiste").textContent = artiste;
-  d.querySelector(".lire").innerHTML = audio.paused ? `<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>` : `<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>`;
-  const q = [t?.artiste, t?.titre].filter(Boolean).join(" "), ok = !cache && t?.titre && !t.emission;
-  const plat = d.querySelector(".plat"); plat.classList.toggle("off", !ok);
-  plat.innerHTML = PLATEFORMES.map(([nom, coul, lien]) => `<a href="${echap(lien(q))}" target="_blank" rel="noopener"><b style="background:${coul}"></b>${nom}</a>`).join("");
-  d.title = ok ? `${titre} – ${artiste}` : "Écho";
-}
-setInterval(majMini, 1000);
-audio.addEventListener("play", majMini); audio.addEventListener("pause", majMini);
-async function ouvrirMini() {
-  if (mini && !mini.closed) { mini.focus?.(); return; }
-  try {
-    if ("documentPictureInPicture" in window) {
-      construireMini(await documentPictureInPicture.requestWindow({ width: 340, height: 560 }));
-    } else {
-      const w = open("", "echo-mini", "popup,width=340,height=560");
-      if (w) { w.document.body.innerHTML = ""; construireMini(w); }
-    }
-  } catch { /* fenêtre refusée par le navigateur : tant pis, la radio joue quand même */ }
-}
-// Lancer une radio (clic) ouvre le mini-lecteur ; pas une seconde fois pour la même radio si on l'a fermé
-const jouerRadioOrigine = jouerRadio;
-jouerRadio = function (s, ...reste) {
-  const geste = navigator.userActivation ? navigator.userActivation.isActive : true;
-  if (miniActif && geste && s && (s.id !== miniRadio || (mini && !mini.closed))) { miniRadio = s.id; ouvrirMini(); }
-  return jouerRadioOrigine(s, ...reste);
-};
-function sectionMini() {
-  let sec = $("#section-mini");
-  if (!sec) {
-    sec = document.createElement("section"); sec.className = "carte"; sec.id = "section-mini";
-    ($("#section-reveil") || $("#zone-compte").closest("section")).after(sec);
-    sec.addEventListener("change", (e) => { if (e.target.id === "m-actif") { miniActif = e.target.checked; ecrire("miniLecteur", miniActif); if (!miniActif && mini) mini.close(); } });
-    sec.addEventListener("click", (e) => { if (e.target.closest("[data-mini]")) ouvrirMini(); });
-  }
-  sec.innerHTML = `<h3>Mini-lecteur</h3>
-    <label class="interrupteur"><span><b>Ouvrir au lancement d'une radio</b><small class="doux">Une petite fenêtre au premier plan : pochette, titre, artiste et liens vers Spotify, Deezer, YouTube Music…</small></span>
-      <input type="checkbox" id="m-actif" ${miniActif ? "checked" : ""}><i></i></label>
-    <button class="bouton gris" data-mini style="margin-top:10px">Ouvrir maintenant</button>`;
-}
 
 // ───────────────────────── Boutons et branchements ─────────────────────────
 (function brancher() {
@@ -840,8 +602,8 @@ function sectionMini() {
   };
   $("#l-sommeil").before(part);
 
-  // Clic sur le lecteur : grand lecteur (radio en cours ou épisode en cours)
-  $("#lecteur").addEventListener("click", (e) => { if (courant && !e.target.closest("button,input,label") && !grandOuvert) ouvrirGrand(); });
+  // Clic sur le lecteur d'un podcast : la page du podcast (pas d'agrandissement du lecteur)
+  $("#lecteur").addEventListener("click", (e) => { if (courant?.type === "podcast" && !e.target.closest("button,input,label")) ouvrirPodcast(courant.podcast); });
 
   // Blind test : seulement sur l'onglet Radios
   const allerPageOrigine = allerPage;
