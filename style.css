@@ -542,3 +542,11 @@ html.fondu-nuit, html.fondu-nuit body, html.fondu-nuit .tuile, html.fondu-nuit .
 /* Fenêtres en mode nuit : couleurs assombries (sans filtre, plus léger) */
 html.nuit .panneau, html.nuit .carte-blind, html.nuit .menu-ranger, html.nuit .menu-tri, html.nuit .carte-lien { --a1: color-mix(in srgb, #FF2D8A 55%, #000); --a2: color-mix(in srgb, #FF9A2E 55%, #000); }
 html.nuit .panneau img { filter: brightness(.7); }
+
+/* Raccourcis plateformes dans la barre de lecture */
+.l-plateformes { display: flex; gap: 6px; flex: none; }
+.l-plateformes[hidden] { display: none; }
+.l-plateformes a { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--pc); color: #fff;
+  font-size: 11px; font-weight: 900; text-decoration: none; letter-spacing: -.02em; transition: transform .15s; }
+.l-plateformes a:hover { transform: scale(1.15); }
+@media (max-width: 700px) { .l-plateformes { display: none; } }

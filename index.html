@@ -11,11 +11,11 @@
   <link rel="icon" href="icons/icone-192.png?v=6">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=6">
   <link rel="preload" href="polices/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=60">
+  <link rel="stylesheet" href="style.css?v=61">
   <script src="lib/hls.min.js" defer></script>
   <script src="i18n.js?v=1" defer></script>
   <script src="app.js?v=64" defer></script>
-  <script src="plus.js?v=9" defer></script>
+  <script src="plus.js?v=10" defer></script>
   <script type="module" src="compte.js?v=43"></script>
 </head>
 <body>
@@ -80,6 +80,7 @@
           <span id="l-temps">0:00</span><input type="range" id="l-barre" min="0" max="1000" value="0"><span id="l-reste">0:00</span><button class="petit" id="l-direct" hidden data-i18n="live">Direct</button>
         </div>
       </div>
+      <div class="l-plateformes" id="l-plateformes" hidden></div>
       <div class="l-actions">
         <button class="petit" id="l-moins15" hidden>−15</button>
         <button class="lire" id="l-lire" data-i18n-attr="aria-label:play_pause"></button>

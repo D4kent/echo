@@ -471,7 +471,28 @@ const blind = (() => {
 
 // Le lecteur et la vignette en cours ne montrent rien tant que la manche n'est pas finie
 const majLecteurOrigine = majLecteur;
-majLecteur = function () { majLecteurOrigine(); if (typeof blind !== "undefined") blind.cacher(); };
+majLecteur = function () { majLecteurOrigine(); if (typeof blind !== "undefined") blind.cacher(); majPlateformes(); };
+
+// ───── Petits raccourcis vers les plateformes de streaming, dans la barre de lecture ─────
+// Ils ouvrent le morceau qui passe sur la plateforme choisie, pour l'ajouter à ses favoris.
+const PLATEFORMES_BARRE = [
+  ["Spotify", "S", "#1DB954", (q) => `https://open.spotify.com/search/${encodeURIComponent(q)}`],
+  ["Deezer", "D", "#A238FF", (q) => `https://www.deezer.com/search/${encodeURIComponent(q)}`],
+  ["YouTube Music", "YT", "#FF0033", (q) => `https://music.youtube.com/search?q=${encodeURIComponent(q)}`],
+  ["Apple Music", "A", "#FA2D48", (q) => `https://music.apple.com/fr/search?term=${encodeURIComponent(q)}`],
+];
+let clePlateformes = "";
+function majPlateformes() {
+  const zone = $("#l-plateformes"); if (!zone) return;
+  const t = courant?.type === "radio" ? titres[courant.id] : null;
+  const ok = t && t.titre && t.artiste && !t.emission && !(typeof blind !== "undefined" && blind.masque());
+  const q = ok ? `${t.artiste} ${t.titre}` : "";
+  if (q === clePlateformes) return;
+  clePlateformes = q; zone.hidden = !ok;
+  zone.innerHTML = ok ? PLATEFORMES_BARRE.map(([nom, lettre, coul, lien]) =>
+    `<a href="${echap(lien(q))}" target="_blank" rel="noopener" style="--pc:${coul}" title="Ajouter « ${echap(t.titre)} » sur ${nom}" aria-label="Ouvrir le morceau sur ${nom}">${lettre}</a>`).join("") : "";
+}
+setInterval(majPlateformes, 2000);
 
 // ───────────────────────── Réveil radio (Écho+) ─────────────────────────
 let reveil = lire("reveil", { actif: false, heure: "07:00", jours: [1, 2, 3, 4, 5], radio: null, dernier: "" });
