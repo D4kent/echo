@@ -1,5 +1,5 @@
 // Garde l'interface de l'appli en cache pour qu'elle s'ouvre instantanément (les flux restent en direct).
-const CACHE = "echo-v86";
+const CACHE = "echo-v88";
 const FICHIERS = [
   "./", "index.html", "style.css", "app.js", "plus.js", "lib/hls.min.js", "polices/inter-latin.woff2", "manifest.webmanifest",
   "icons/icone-192.png", "icons/icone-512.png",

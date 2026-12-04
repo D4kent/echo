@@ -476,10 +476,10 @@ majLecteur = function () { majLecteurOrigine(); if (typeof blind !== "undefined"
 // ───── Petits raccourcis vers les plateformes de streaming, dans la barre de lecture ─────
 // Ils ouvrent le morceau qui passe sur la plateforme choisie, pour l'ajouter à ses favoris.
 const PLATEFORMES_BARRE = [
-  ["Spotify", "S", "#1DB954", (q) => `https://open.spotify.com/search/${encodeURIComponent(q)}`],
-  ["Deezer", "D", "#A238FF", (q) => `https://www.deezer.com/search/${encodeURIComponent(q)}`],
-  ["YouTube Music", "YT", "#FF0033", (q) => `https://music.youtube.com/search?q=${encodeURIComponent(q)}`],
-  ["Apple Music", "A", "#FA2D48", (q) => `https://music.apple.com/fr/search?term=${encodeURIComponent(q)}`],
+  ["Spotify", "logos/plateformes/spotify.png", (q) => `https://open.spotify.com/search/${encodeURIComponent(q)}`],
+  ["Deezer", "logos/plateformes/deezer.png", (q) => `https://www.deezer.com/search/${encodeURIComponent(q)}`],
+  ["YouTube Music", "logos/plateformes/ytmusic.png", (q) => `https://music.youtube.com/search?q=${encodeURIComponent(q)}`],
+  ["Apple Music", "logos/plateformes/applemusic.png", (q) => `https://music.apple.com/fr/search?term=${encodeURIComponent(q)}`],
 ];
 let clePlateformes = "";
 function majPlateformes() {
@@ -489,8 +489,8 @@ function majPlateformes() {
   const q = ok ? `${t.artiste} ${t.titre}` : "";
   if (q === clePlateformes) return;
   clePlateformes = q; zone.hidden = !ok;
-  zone.innerHTML = ok ? PLATEFORMES_BARRE.map(([nom, lettre, coul, lien]) =>
-    `<a href="${echap(lien(q))}" target="_blank" rel="noopener" style="--pc:${coul}" title="Ajouter « ${echap(t.titre)} » sur ${nom}" aria-label="Ouvrir le morceau sur ${nom}">${lettre}</a>`).join("") : "";
+  zone.innerHTML = ok ? PLATEFORMES_BARRE.map(([nom, logo, lien]) =>
+    `<a href="${echap(lien(q))}" target="_blank" rel="noopener" title="Ajouter « ${echap(t.titre)} » sur ${nom}" aria-label="Ouvrir le morceau sur ${nom}"><img src="${logo}" alt="${nom}" width="30" height="30"></a>`).join("") : "";
 }
 setInterval(majPlateformes, 2000);
 
