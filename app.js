@@ -31,8 +31,8 @@ const THEMES_PODCASTS = [
 ];
 
 const MODES = [
-  { id: "sombre", nom: "Sombre", fond: "#0F0B10", carte: "#1C161D", texte: "#FFFFFF", doux: "#B9AEB8" },
-  { id: "noir", nom: "Noir absolu", fond: "#000000", carte: "#121212", texte: "#FFFFFF", doux: "#AAAAAA" },
+  // Mêmes thèmes que l'appli Android : Sombre (noir) et Clair
+  { id: "sombre", nom: "Sombre", fond: "#000000", carte: "#121212", texte: "#FFFFFF", doux: "#AAAAAA" },
   { id: "clair", nom: "Clair", fond: "#F7F3F5", carte: "#FFFFFF", texte: "#1A1418", doux: "#6E6470" },
 ];
 const COULEURS = [
@@ -86,6 +86,7 @@ async function json(url, ms = 12000) {
 // ───────────────────────── Thème ─────────────────────────
 let theme = lire("theme", { mode: "sombre", couleur: "rose" });
 function appliquerTheme() {
+  if (theme.mode === "noir") theme.mode = "sombre";
   const m = MODES.find((x) => x.id === theme.mode) || MODES[0];
   const c = COULEURS.find((x) => x.id === theme.couleur) || COULEURS[0];
   const r = document.documentElement.style;
