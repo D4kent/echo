@@ -129,7 +129,14 @@ async function demarrer(uid) {
   try {
     const s = await getDoc(document_(uid));
     if (!s.exists()) await setDoc(document_(uid), exporter());
-    else await importer(s.data()); // à la connexion, ce qui est dans le compte l'emporte
+    else if (localStorage.getItem("syncCompte") !== uid) {
+      // Premier passage de ce navigateur sur ce compte : on FUSIONNE (rien n'est perdu d'un côté ni de l'autre)
+      const fus = fusionner(exporter(), s.data());
+      await importer({ ...fus, maj: Date.now() });
+      await setDoc(document_(uid), sansListesVides(exporter(), s.data()), { merge: true });
+    }
+    else await importer(s.data()); // ensuite, ce qui est dans le compte l'emporte
+    try { localStorage.setItem("syncCompte", uid); } catch {}
     E.etatCompte("");
   } catch (e) { console.warn(e); E.etatCompte("Synchronisation impossible : " + (e.code || e.message)); }
   ecoute?.();
@@ -145,10 +152,36 @@ async function demarrer(uid) {
   }, (e) => { console.warn(e); achete = false; majPremium(); });
   suivreOffert(auth.currentUser?.email);
 }
+// Réunit deux jeux de données : l'ordre du compte d'abord, puis ce qui n'existe qu'ici
+function fusionner(local, distant) {
+  const r = { ...distant };
+  const union = (cle, id) => {
+    const a = JSON.parse(distant[cle] || "[]"), b = JSON.parse(local[cle] || "[]");
+    const vus = new Set(a.map((x) => x[id]));
+    b.forEach((x) => { if (!vus.has(x[id])) { vus.add(x[id]); a.push(x); } });
+    r[cle] = JSON.stringify(a);
+  };
+  union("radios", "id"); union("podcasts", "feed");
+  return r;
+}
+// Garde-fou : une liste vide ici n'écrase jamais une liste pleine du compte
+function sansListesVides(d, distant) {
+  const r = { ...d };
+  ["podcasts", "favoris"].forEach((k) => {
+    const ici = JSON.parse(r[k] || "[]"), la = JSON.parse((distant && distant[k]) || "[]");
+    if (!ici.length && la.length) delete r[k];
+  });
+  return r;
+}
 function changementLocal() {
   if (application || !auth.currentUser) return;
   clearTimeout(envoi);
-  envoi = setTimeout(() => setDoc(document_(auth.currentUser.uid), exporter(), { merge: true }).catch((e) => console.warn(e)), 2500);
+  envoi = setTimeout(async () => {
+    try {
+      const uid = auth.currentUser.uid, s = await getDoc(document_(uid));
+      await setDoc(document_(uid), sansListesVides(exporter(), s.exists() ? s.data() : null), { merge: true });
+    } catch (e) { console.warn(e); }
+  }, 2500);
 }
 
 onAuthStateChanged(auth, async (u) => {
@@ -187,3 +220,21 @@ window.supprimerCompteGoogle = async () => {
   } catch (e) { console.warn(e); E.etatCompte("Suppression impossible : " + (e.code || e.message)); }
 };
 window.changementLocal = changementLocal;
+
+// Sauvegarde dans un fichier (même format que l'appli Android : on peut passer de l'un à l'autre)
+window.exporterSauvegarde = () => {
+  const d = { ...exporter(), format: "echo-sauvegarde-1", date: Date.now() };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: "application/json" }));
+  a.download = "echo-sauvegarde-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+window.restaurerSauvegarde = async (texte) => {
+  const d = JSON.parse(texte);
+  if (!d.radios && !d.podcasts) throw new Error("Ce fichier n'est pas une sauvegarde d'Écho");
+  const norm = {};
+  Object.entries(d).forEach(([k, v]) => { norm[k] = typeof v === "string" || k === "maj" ? v : JSON.stringify(v); });
+  await importer({ ...norm, maj: Date.now() });
+  try { localStorage.setItem("maj", String(Date.now())); } catch {}
+  if (auth.currentUser) await setDoc(document_(auth.currentUser.uid), exporter(), { merge: true });
+};

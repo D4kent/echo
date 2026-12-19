@@ -1235,6 +1235,21 @@ function afficherCompte() {
     $("#b-connexion").onclick = () => window.connecterGoogle?.();
     arreterOffres();
   }
+  // Sauvegarde dans un fichier, connecté ou non
+  z.insertAdjacentHTML("beforeend", `<div class="sauvegarde"><h4>Sauvegarde</h4>
+    <p class="doux">Un fichier avec toutes tes radios et tes podcasts, à garder dans ton Drive.</p>
+    <button class="bouton gris" id="b-exporter">Exporter une sauvegarde</button>
+    <button class="bouton gris" id="b-restaurer">Restaurer</button>
+    <input type="file" id="f-restaurer" accept=".json,application/json" hidden>
+    <p class="ok" id="sauvegarde-message" role="status"></p></div>`);
+  $("#b-exporter").onclick = () => { window.exporterSauvegarde?.(); $("#sauvegarde-message").textContent = "✓ Sauvegarde téléchargée"; };
+  $("#b-restaurer").onclick = () => $("#f-restaurer").click();
+  $("#f-restaurer").onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { await window.restaurerSauvegarde(await f.text()); $("#sauvegarde-message").textContent = "✓ Radios et podcasts restaurés"; }
+    catch (err) { $("#sauvegarde-message").textContent = "Restauration impossible : " + err.message; }
+    e.target.value = "";
+  };
 }
 
 // Écho+ offert (réservé au créateur ; le serveur refuse ces changements à tout autre compte)

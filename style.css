@@ -191,6 +191,8 @@ input[type=range] { accent-color: var(--a1); }
 .ok { color: var(--a2); }
 .offres { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); }
 .offres h4 { margin: 0 0 4px; font-size: 15px; }
+.sauvegarde { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); }
+.sauvegarde h4 { margin: 0 0 4px; font-size: 15px; }
 .ligne-offre { display: flex; gap: 8px; margin: 10px 0 4px; }
 .ligne-offre input { flex: 1; min-width: 0; height: 42px; border-radius: 21px; border: 0; padding: 0 16px; background: rgba(255,255,255,.08); color: var(--texte); outline: none; }
 .ligne-offre input:focus { box-shadow: 0 0 0 2px var(--a1); }
