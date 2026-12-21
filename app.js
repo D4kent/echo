@@ -389,6 +389,12 @@ async function titreHebergeur(s) {
         const o = await lireJson(`https://api.radioking.io/widget/radio/${m[1]}/track/current`); if (!o?.title) return null;
         return { titre: propre(o.title), artiste: propre(o.artist || ""), pochette: o.cover || null };
       }
+      // SomaFM : liste des derniers morceaux de la chaîne (« groovesalad-128-mp3 » → « groovesalad »)
+      if (/(^|\.)somafm\.com$/.test(h)) {
+        const ch = p.replace(/^\//, "").split(/[/.]/)[0].replace(/-\d+(-\w+)?$/, "").replace(/\d{2,3}$/, ""); if (!/^[a-z0-9]+$/i.test(ch)) continue;
+        const o = (await lireJson(`https://somafm.com/songs/${ch}.json`))?.songs?.[0]; if (!o?.title) return null;
+        return { titre: propre(o.title), artiste: propre(o.artist || ""), pochette: /^https?:/.test(o.albumArt || "") ? o.albumArt : null };
+      }
       if (/laut\.fm$/.test(h)) {
         const nom = p.replace(/^\//, "").split(/[/.]/)[0]; if (!nom) continue;
         const o = await lireJson(`https://api.laut.fm/station/${encodeURIComponent(nom)}/current_song`); if (!o?.title) return null;
@@ -447,9 +453,13 @@ async function titreRadioBrut(s) {
       return { titre: propre(o.tit), artiste: propre(o.art), pochette: o.cov ? `https://players.nrjaudio.fm/live-metadata/player/img/600x/${o.cov}` : null };
     }
     if (m.oui) {
-      const d = await lireJson(`https://www.ouifm.fr/api/TitleDiffusions?size=1&radioStreamId=${m.oui}&date=${Date.now()}`);
-      const t = d?.[0]?.title; if (!t?.title) return null;
-      return { titre: propre(t.title), artiste: propre(t.artist || ""), pochette: /^https?:/.test(t.coverUrl || "") ? t.coverUrl : null };
+      // Le site d'OUI FM refuse les autres sites : en cas d'échec, on lit le flux lui-même (plus bas)
+      try {
+        const d = await lireJson(`https://www.ouifm.fr/api/TitleDiffusions?size=1&radioStreamId=${m.oui}&date=${Date.now()}`);
+        const t = d?.[0]?.title;
+        if (t?.title) return { titre: propre(t.title), artiste: propre(t.artist || ""), pochette: /^https?:/.test(t.coverUrl || "") ? t.coverUrl : null };
+      } catch {}
+      return await titreIcecast(s.flux || []);
     }
     if (m.lag) {
       const o = await lireJson(`https://${m.lag[0]}/cache/titrage/${m.lag[1]}`);
